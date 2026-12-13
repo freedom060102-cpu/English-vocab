@@ -1,15 +1,14 @@
-const CACHE_NAME = 'cet4-pwa-v36';
+const CACHE_NAME = 'cet4-pwa-v37';
 const BG_CACHE_NAME = 'cet4-bg-v1';
+// Keep install precache lightweight (~280 KB) so SW installs instantly on mobile.
+// Large book HTML files (words/phrases/cet6-words/cet6-phrases) are cached on-demand on first visit
+// and served cache-first thereafter for instant startup.
 const PRECACHE_URLS = [
   './',
   './index.html',
-  './words.html',
-  './phrases.html',
-  './cet6-words.html',
-  './cet6-phrases.html',
-  './manifest.json',
-  './icon-192.png?v=36',
-  './icon-512.png?v=36',
+  './manifest.json?v=37',
+  './icon-e-192.png',
+  './icon-e-512.png',
   './bg/bg-01.jpg',
   './avatar-ox.jpg',
   './avatar-elephant.jpg',
@@ -27,7 +26,7 @@ self.addEventListener('install', (event) => {
       .then((cache) => Promise.all(
         PRECACHE_URLS.map((u) => fetch(new Request(u, { cache: 'reload' })).then((res) => {
           if (res && res.ok) return cache.put(u, res);
-        }))
+        }).catch(() => null))
       ))
       .then(() => self.skipWaiting())
   );
@@ -43,18 +42,14 @@ self.addEventListener('activate', (event) => {
   );
 });
 
-// HTML navigations: network-first (always fresh UI when online, instant cache fallback when offline).
-// Static assets (images/manifest): cache-first with background revalidation.
-// Cross-origin (e.g. dict.youdao.com audio): pass straight through to network.
 self.addEventListener('fetch', (event) => {
   const req = event.request;
   if (req.method !== 'GET') return;
   const url = new URL(req.url);
   if (url.origin !== self.location.origin) return;
 
-  const isHtml = req.mode === 'navigate' || url.pathname.endsWith('.html') || url.pathname.endsWith('/');
-
-  if (isHtml) {
+  // Manifest: network-first so app name & icon updates take effect immediately
+  if (url.pathname.endsWith('manifest.json')) {
     event.respondWith(
       caches.open(CACHE_NAME).then(async (cache) => {
         try {
@@ -65,9 +60,35 @@ self.addEventListener('fetch', (event) => {
           return networkRes;
         } catch {
           const cached = await cache.match(req, { ignoreSearch: true });
-          if (cached) return cached;
-          return cache.match('./index.html') || new Response('Offline', { status: 503, statusText: 'Offline' });
+          return cached || new Response('{}', { status: 503 });
         }
+      })
+    );
+    return;
+  }
+
+  const isHtml = req.mode === 'navigate' || url.pathname.endsWith('.html') || url.pathname.endsWith('/');
+
+  // HTML pages: cache-first with background revalidation (instant open once cached;
+  // new SW version bump automatically clears old CACHE_NAME and fetches fresh HTML)
+  if (isHtml) {
+    event.respondWith(
+      caches.open(CACHE_NAME).then(async (cache) => {
+        const cached = await cache.match(req, { ignoreSearch: true });
+        const fetchPromise = fetch(req).then((networkRes) => {
+          if (networkRes && networkRes.status === 200 && networkRes.type === 'basic') {
+            cache.put(req, networkRes.clone());
+          }
+          return networkRes;
+        }).catch(() => null);
+
+        if (cached) {
+          event.waitUntil(fetchPromise);
+          return cached;
+        }
+        const net = await fetchPromise;
+        if (net) return net;
+        return cache.match('./index.html') || new Response('Offline', { status: 503, statusText: 'Offline' });
       })
     );
     return;
