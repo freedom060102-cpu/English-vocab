@@ -1,4 +1,4 @@
-const CACHE_NAME = 'cet4-pwa-v35';
+const CACHE_NAME = 'cet4-pwa-v36';
 const BG_CACHE_NAME = 'cet4-bg-v1';
 const PRECACHE_URLS = [
   './',
@@ -8,8 +8,8 @@ const PRECACHE_URLS = [
   './cet6-words.html',
   './cet6-phrases.html',
   './manifest.json',
-  './icon-192.png',
-  './icon-512.png',
+  './icon-192.png?v=36',
+  './icon-512.png?v=36',
   './bg/bg-01.jpg',
   './avatar-ox.jpg',
   './avatar-elephant.jpg',
