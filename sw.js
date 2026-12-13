@@ -1,10 +1,12 @@
-const CACHE_NAME = 'cet4-pwa-v34';
+const CACHE_NAME = 'cet4-pwa-v35';
 const BG_CACHE_NAME = 'cet4-bg-v1';
 const PRECACHE_URLS = [
   './',
   './index.html',
   './words.html',
   './phrases.html',
+  './cet6-words.html',
+  './cet6-phrases.html',
   './manifest.json',
   './icon-192.png',
   './icon-512.png',
@@ -14,7 +16,9 @@ const PRECACHE_URLS = [
   './avatar-bird.jpg',
   './avatar-dog.jpg',
   './cover-words.jpg',
-  './cover-phrases.jpg'
+  './cover-phrases.jpg',
+  './cover-cet6-words.jpg',
+  './cover-cet6-phrases.jpg'
 ];
 
 self.addEventListener('install', (event) => {
@@ -33,7 +37,7 @@ self.addEventListener('activate', (event) => {
   event.waitUntil(
     caches.keys()
       .then((keys) => Promise.all(
-        keys.filter((k) => k !== CACHE_NAME && k !== BG_CACHE_NAME).map((k) => caches.delete(k))
+        keys.filter((k) => k.startsWith('cet4-') && k !== CACHE_NAME && k !== BG_CACHE_NAME).map((k) => caches.delete(k))
       ))
       .then(() => self.clients.claim())
   );

@@ -5,7 +5,7 @@
 <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no, viewport-fit=cover">
 <meta name="apple-mobile-web-app-capable" content="yes">
 <meta name="apple-mobile-web-app-status-bar-style" content="black-translucent">
-<meta name="apple-mobile-web-app-title" content="四级高频词">
+<meta name="apple-mobile-web-app-title" content="四六级背词">
 <meta name="theme-color" content="#0f9d76">
 <meta name="mobile-web-app-capable" content="yes">
 <link rel="manifest" href="./manifest.json">
@@ -4358,7 +4358,10 @@ const DATA = {
   const ALL_STORE_KEYS = [
     'cet4_recite_v1', 'cet4_phrases_v1',
     'cet4_recite_v2_learn', 'cet4_recite_v2_speed',
-    'cet4_phrases_v2_learn', 'cet4_phrases_v2_speed'
+    'cet4_phrases_v2_learn', 'cet4_phrases_v2_speed',
+    'cet6_recite_v1', 'cet6_phrases_v1',
+    'cet6_recite_v2_learn', 'cet6_recite_v2_speed',
+    'cet6_phrases_v2_learn', 'cet6_phrases_v2_speed'
   ];
   const LEGACY_KEY = 'cet4_recite_v1';
   const BOOK_TITLE = '四级高频单词';
@@ -4589,8 +4592,10 @@ const DATA = {
     };
     mergeFrom(seedObj);
     try {
-      const rawShared = localStorage.getItem(CHECKIN_SHARED_KEY);
-      if (rawShared) mergeFrom(JSON.parse(rawShared));
+      for (const ck of [CHECKIN_SHARED_KEY, 'cet6_shared_checkins', 'cet_shared_checkins']) {
+        const rawShared = localStorage.getItem(ck);
+        if (rawShared) mergeFrom(JSON.parse(rawShared));
+      }
     } catch {}
     try {
       for (const key of ALL_STORE_KEYS) {
@@ -8979,8 +8984,6 @@ const DATA = {
   const ACTIVE_BOOK_KEY = 'cet4_active_book';
   const CURRENT_BOOK_KEY = 'words';
   const AVATAR_KEY = 'cet4_user_avatar';
-  const BOOK_WORDS_TOTAL = 2491;
-  const BOOK_PHRASES_TOTAL = 625;
   try { localStorage.setItem(ACTIVE_BOOK_KEY, CURRENT_BOOK_KEY); } catch {}
 
   const AVATAR_PRESETS = {
@@ -9096,7 +9099,7 @@ const DATA = {
       id: 'words',
       title: '四级高频单词',
       cover: './cover-words.jpg',
-      total: BOOK_WORDS_TOTAL,
+      total: 2491,
       totalLabel: '总词数 ',
       modePrefix: 'cet4_recite_v2_',
       legacyKey: 'cet4_recite_v1'
@@ -9105,10 +9108,28 @@ const DATA = {
       id: 'phrases',
       title: '四级高频词组',
       cover: './cover-phrases.jpg',
-      total: BOOK_PHRASES_TOTAL,
+      total: 625,
       totalLabel: '总词组 ',
       modePrefix: 'cet4_phrases_v2_',
       legacyKey: 'cet4_phrases_v1'
+    },
+    {
+      id: 'cet6-words',
+      title: '六级高频单词',
+      cover: './cover-cet6-words.jpg',
+      total: 2600,
+      totalLabel: '总词数 ',
+      modePrefix: 'cet6_recite_v2_',
+      legacyKey: 'cet6_recite_v1'
+    },
+    {
+      id: 'cet6-phrases',
+      title: '六级高频词组',
+      cover: './cover-cet6-phrases.jpg',
+      total: 689,
+      totalLabel: '总词组 ',
+      modePrefix: 'cet6_phrases_v2_',
+      legacyKey: 'cet6_phrases_v1'
     }
   ];
 
@@ -9195,7 +9216,14 @@ const DATA = {
     bookModalEl.classList.add('open');
     bookModalEl.setAttribute('aria-hidden', 'false');
     const track = document.getElementById('planBookTrack');
-    if (track) track.scrollLeft = 0;
+    if (track) {
+      const activeCard = track.querySelector('.plan-book-item.active');
+      if (activeCard && typeof activeCard.scrollIntoView === 'function') {
+        activeCard.scrollIntoView({ inline: 'center', block: 'nearest' });
+      } else {
+        track.scrollLeft = 0;
+      }
+    }
   }
   function closeBookModal() {
     bookModalEl.classList.remove('open');
@@ -9349,11 +9377,7 @@ const DATA = {
     state.theme = nextTheme;
     try {
       localStorage.setItem(HOME_THEME_KEY, nextTheme);
-      const keys = [
-        'cet4_recite_v1', 'cet4_phrases_v1',
-        'cet4_recite_v2_learn', 'cet4_recite_v2_speed',
-        'cet4_phrases_v2_learn', 'cet4_phrases_v2_speed'
-      ];
+      const keys = ALL_STORE_KEYS;
       for (const key of keys) {
         const raw = localStorage.getItem(key);
         if (!raw) continue;
