@@ -1,12 +1,12 @@
-const CACHE_NAME = 'cet4-pwa-v37';
+const CACHE_NAME = 'cet4-pwa-v38';
 const BG_CACHE_NAME = 'cet4-bg-v1';
-// Keep install precache lightweight (~280 KB) so SW installs instantly on mobile.
-// Large book HTML files (words/phrases/cet6-words/cet6-phrases) are cached on-demand on first visit
+// Keep install precache lightweight (~310 KB) so SW installs instantly on mobile.
+// Large book HTML files (words/phrases/cet6-words/cet6-phrases/kaoyan-words) are cached on-demand on first visit
 // and served cache-first thereafter for instant startup.
 const PRECACHE_URLS = [
   './',
   './index.html',
-  './manifest.json?v=37',
+  './manifest.json?v=38',
   './icon-e-192.png',
   './icon-e-512.png',
   './bg/bg-01.jpg',
@@ -17,7 +17,8 @@ const PRECACHE_URLS = [
   './cover-words.jpg',
   './cover-phrases.jpg',
   './cover-cet6-words.jpg',
-  './cover-cet6-phrases.jpg'
+  './cover-cet6-phrases.jpg',
+  './cover-kaoyan-words.jpg'
 ];
 
 self.addEventListener('install', (event) => {

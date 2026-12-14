@@ -1,7 +1,7 @@
 {
   "name": "就背单词",
   "short_name": "就背单词",
-  "description": "英语四级与六级近十年真题高频单词与高频词组（含听力全卷），多词书极简背诵卡，支持离线使用",
+  "description": "英语四级、六级与考研大纲近十年真题高频单词与高频词组，多词书极简背诵卡，支持离线使用",
   "start_url": "./index.html",
   "scope": "./",
   "display": "standalone",
