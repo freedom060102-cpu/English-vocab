@@ -4343,7 +4343,7 @@
     <div class="small-note" style="text-align:center;margin-top:8px;">支持 JPG / PNG / WebP，导入后自动居中裁剪为圆形并保存在本地</div>
   </div>
 </div>
-<script src="./themes.js?v=42"></script>
+<script src="./themes.js?v=43"></script>
 <script>
 const IS_PHRASE = false;
 const SINGLE_DATASET = true;
@@ -4427,77 +4427,14 @@ const DATA = {
     const dd = String(d.getDate()).padStart(2, '0');
     return mm + '/' + dd + ' ' + days[d.getDay()];
   }
-  const COVER_BG_LAST_KEY = 'vocab_last_cover_bg_idx';
-  const COVER_BG_META_KEY = 'vocab_cover_bg_meta_v1';
-  const COVER_BG_COOLDOWN_MS = 30 * 60 * 1000; // 离开满 30 分钟或跨天再切换新壁纸
-  const COVER_WALLPAPERS = window.VocabUI?.wallpapers || [{ bg: './bg/bg-01.jpg', label: '富士山 · 樱花' }];
   let currentCoverTheme = null;
-  function readCoverBgMeta() {
-    const total = COVER_WALLPAPERS.length;
-    try {
-      const raw = localStorage.getItem(COVER_BG_META_KEY);
-      if (raw) {
-        const obj = JSON.parse(raw);
-        if (obj && typeof obj === 'object') {
-          const idx = parseInt(obj.idx, 10);
-          return {
-            idx: (!Number.isNaN(idx) && idx >= 0 && idx < total) ? idx : -1,
-            day: typeof obj.day === 'string' ? obj.day : '',
-            pickedAt: typeof obj.pickedAt === 'number' ? obj.pickedAt : 0,
-            lastLeaveAt: typeof obj.lastLeaveAt === 'number' ? obj.lastLeaveAt : 0
-          };
-        }
-      }
-    } catch {}
-    let lastIdx = -1;
-    try {
-      const raw = localStorage.getItem(COVER_BG_LAST_KEY);
-      if (raw !== null) {
-        const parsed = parseInt(raw, 10);
-        if (!Number.isNaN(parsed) && parsed >= 0 && parsed < total) lastIdx = parsed;
-      }
-    } catch {}
-    return { idx: lastIdx, day: '', pickedAt: 0, lastLeaveAt: 0 };
-  }
-  function writeCoverBgMeta(meta) {
-    try {
-      localStorage.setItem(COVER_BG_META_KEY, JSON.stringify(meta));
-      if (meta.idx >= 0) localStorage.setItem(COVER_BG_LAST_KEY, String(meta.idx));
-    } catch {}
+  function pickNextCoverTheme() {
+    currentCoverTheme = window.VocabUI?.pickCover?.(getTodayStr()) ||
+      { bg: './bg/bg-01.jpg', label: '富士山 · 樱花' };
+    return currentCoverTheme;
   }
   function markCoverLeaveTime() {
-    const meta = readCoverBgMeta();
-    meta.lastLeaveAt = Date.now();
-    writeCoverBgMeta(meta);
-  }
-  function pickNextCoverTheme(forceRotate) {
-    const total = COVER_WALLPAPERS.length;
-    const now = Date.now();
-    const today = getTodayStr();
-    const meta = readCoverBgMeta();
-    const awayBase = meta.lastLeaveAt > 0 ? meta.lastLeaveAt : meta.pickedAt;
-    const shouldRotate = !!forceRotate
-      || meta.idx < 0
-      || !meta.day
-      || meta.day !== today
-      || (awayBase > 0 && (now - awayBase) >= COVER_BG_COOLDOWN_MS);
-
-    let nextIdx = meta.idx;
-    if (shouldRotate) {
-      if (total <= 1) {
-        nextIdx = 0;
-      } else if (meta.idx >= 0) {
-        const r = Math.floor(Math.random() * (total - 1));
-        nextIdx = r >= meta.idx ? r + 1 : r;
-      } else {
-        nextIdx = Math.floor(Math.random() * total);
-      }
-      writeCoverBgMeta({ idx: nextIdx, day: today, pickedAt: now, lastLeaveAt: 0 });
-    } else if (meta.lastLeaveAt > 0) {
-      writeCoverBgMeta({ idx: nextIdx, day: meta.day, pickedAt: meta.pickedAt || now, lastLeaveAt: 0 });
-    }
-    currentCoverTheme = COVER_WALLPAPERS[nextIdx];
-    return currentCoverTheme;
+    window.VocabUI?.leaveCover?.();
   }
   function applyCoverThemeToDom() {
     if (typeof renderCover === 'function' && currentScreen === 'cover') {
@@ -4514,7 +4451,7 @@ const DATA = {
     }
   }
   function getTimeOfDayTheme() {
-    return currentCoverTheme || pickNextCoverTheme(false);
+    return currentCoverTheme || pickNextCoverTheme();
   }
   let coverWasHidden = false;
   document.addEventListener('visibilitychange', () => {
@@ -4525,7 +4462,7 @@ const DATA = {
     } else if (document.visibilityState === 'visible' && coverWasHidden) {
       coverWasHidden = false;
       const prevBg = currentCoverTheme ? currentCoverTheme.bg : '';
-      const next = pickNextCoverTheme(false);
+      const next = pickNextCoverTheme();
       if (next.bg !== prevBg) applyCoverThemeToDom();
     }
   });
@@ -4538,7 +4475,7 @@ const DATA = {
   window.addEventListener('pageshow', (e) => {
     if (e && e.persisted) {
       const prevBg = currentCoverTheme ? currentCoverTheme.bg : '';
-      const next = pickNextCoverTheme(false);
+      const next = pickNextCoverTheme();
       if (next.bg !== prevBg) applyCoverThemeToDom();
     }
   });
@@ -4718,18 +4655,14 @@ const DATA = {
   }
 
   function idbPut(key, rawValue) {
-    if (typeof indexedDB === 'undefined') return Promise.resolve();
     const p = openDurableIdb().then((db) => new Promise((resolve) => {
-      if (!db) { resolve(); return; }
+      if (!db) { resolve(false); return; }
       try {
         const tx = db.transaction(IDB_STORE, 'readwrite');
         tx.objectStore(IDB_STORE).put(rawValue, key);
-        tx.oncomplete = () => resolve();
-        tx.onerror = () => resolve();
-        tx.onabort = () => resolve();
-      } catch {
-        resolve();
-      }
+        tx.oncomplete = () => resolve(true);
+        tx.onerror = tx.onabort = () => resolve(false);
+      } catch { resolve(false); }
     }));
     idbPendingWrites.add(p);
     p.finally(() => idbPendingWrites.delete(p));
@@ -4779,6 +4712,29 @@ const DATA = {
     ]);
   }
 
+  const storageIssues = new Map();
+  function reportStorageIssue(key, backedUp) {
+    const previous = storageIssues.get(key);
+    storageIssues.set(key, backedUp);
+    if (previous === backedUp || [...storageIssues].some(([k, ok]) => k !== key && ok === backedUp)) return;
+    if (backedUp) {
+      showToast('本地存储受限，已使用备用存储。建议在设置中导出完整进度。');
+    } else {
+      alert('浏览器无法保存最新进度。请先不要刷新或关闭页面，立即在设置中导出完整进度。');
+    }
+  }
+  // The local revision is the cross-tab lock. Advance it only after a successful local write.
+  function writeProgress(key, raw, boot) {
+    let local = false;
+    try { localStorage.setItem(key, raw); local = true; } catch {}
+    if (local) storageIssues.delete(key);
+    if (!boot) {
+      const mirror = idbPut(key, raw);
+      if (!local) mirror.then(ok => reportStorageIssue(key, ok));
+    }
+    return local;
+  }
+
   function saveSharedStarBook(starObj, starOrderArr, starCursorWord, starBatchObj, opts) {
     const isBootInit = !!(opts && opts.isBootInit);
     const cleanStar = {};
@@ -4804,8 +4760,8 @@ const DATA = {
         batch: cleanBatch,
         updatedAt
       });
-      localStorage.setItem(STAR_SHARED_KEY, sharedRaw);
-      if (!isBootInit) idbPut(STAR_SHARED_KEY, sharedRaw);
+      localStarInitTs = updatedAt;
+      writeProgress(STAR_SHARED_KEY, sharedRaw, isBootInit);
       const otherRaw = localStorage.getItem(OTHER_MODE_KEY);
       if (otherRaw !== null) {
         const otherObj = JSON.parse(otherRaw || '{}');
@@ -4817,15 +4773,17 @@ const DATA = {
           else delete otherObj.cursors[STAR_CURSOR_KEY];
           const nextOtherRaw = JSON.stringify(otherObj);
           localStorage.setItem(OTHER_MODE_KEY, nextOtherRaw);
-          if (!isBootInit) idbPut(OTHER_MODE_KEY, nextOtherRaw);
+          // The shared record is authoritative. Never copy stale mode data over a newer IDB backup.
         }
       }
     } catch {}
   }
 
-  function reloadSharedStarFromStorage() {
-    const shared = readJsonStorage(STAR_SHARED_KEY);
+  function reloadSharedStarFromStorage(shared = readJsonStorage(STAR_SHARED_KEY)) {
     if (!shared || !shared.star || typeof shared.star !== 'object') return false;
+    if ((shared.updatedAt || 0) < localStarInitTs) return false;
+    localStarInitTs = shared.updatedAt || 0;
+    lastPersistTs = Math.max(lastPersistTs, localStarInitTs);
     const nextStar = {};
     for (const w of Object.keys(shared.star)) {
       if (shared.star[w]) nextStar[w] = 1;
@@ -4998,17 +4956,15 @@ const DATA = {
         dailyTarget: state.dailyTarget,
         dailyLearned: state.dailyLearned
       });
-      localStorage.setItem(STORE_KEY, raw);
-      modeRevision = writerId + '-' + writeNumber;
+      if (writeProgress(STORE_KEY, raw, isBootInit)) modeRevision = writerId + '-' + writeNumber;
       localInitTs = ts;
-      if (!isBootInit) idbPut(STORE_KEY, raw);
       saveSharedStarBook(state.star, state.starOrder, state.cursors[STAR_CURSOR_KEY] || '', state.starBatch, opts);
       localStorage.setItem('kaoyan_plan_target_words', String(state.dailyTarget || 0));
     } catch {}
   }
 
   // Persist immediately on first-time inheritance or shared star merge (do not overwrite newer IDB backup)
-  if (sharedStarInit.migrated || inheritedFromLegacy || localStorage.getItem(STORE_KEY) === null) {
+  if (sharedStarInit.migrated || inheritedFromLegacy || !readJsonStorage(STORE_KEY)) {
     persist({ isBootInit: true });
   }
 
@@ -5022,8 +4978,10 @@ const DATA = {
         try {
           const obj = JSON.parse(idbStoreRaw);
           if (obj && typeof obj === 'object' && typeof obj._ts === 'number' && obj._ts > localInitTs) {
-            localStorage.setItem(STORE_KEY, idbStoreRaw);
-            modeRevision = revisionOf(obj);
+            if (writeProgress(STORE_KEY, idbStoreRaw, true)) modeRevision = revisionOf(obj);
+            else reportStorageIssue(STORE_KEY, true);
+            if (typeof obj.autoSpeak === 'boolean') state.autoSpeak = obj.autoSpeak;
+            if (typeof obj.alwaysShow === 'boolean') state.alwaysShow = obj.alwaysShow;
             localInitTs = obj._ts;
             if (obj._ts > lastPersistTs) lastPersistTs = obj._ts;
             state.known = (obj.known && typeof obj.known === 'object') ? Object.assign({}, obj.known) : {};
@@ -5058,10 +5016,8 @@ const DATA = {
         try {
           const sObj = JSON.parse(idbStarRaw);
           if (sObj && typeof sObj === 'object' && typeof sObj.updatedAt === 'number' && sObj.updatedAt > localStarInitTs) {
-            localStorage.setItem(STAR_SHARED_KEY, idbStarRaw);
-            localStarInitTs = sObj.updatedAt;
-            if (sObj.updatedAt > lastPersistTs) lastPersistTs = sObj.updatedAt;
-            reloadSharedStarFromStorage();
+            if (!writeProgress(STAR_SHARED_KEY, idbStarRaw, true)) reportStorageIssue(STAR_SHARED_KEY, true);
+            reloadSharedStarFromStorage(sObj);
             restored = true;
           }
         } catch {}
@@ -5074,7 +5030,7 @@ const DATA = {
         updateCountsOnly();
         if (currentScreen === 'cover') renderCover();
         else render();
-        showToast('✨ 已自动恢复上次未落盘进度');
+        if (!storageIssues.size) showToast('✨ 已自动恢复上次未落盘进度');
       }
     }).catch(() => {});
   }
@@ -5139,16 +5095,23 @@ const DATA = {
     return list.map(x => x.w);
   }
 
+  function pendingReview(batch, word, today) {
+    const record = state.srs[word];
+    return WORD_TO_ENTRY.has(word) && record && !record.mastered &&
+      ((record.nextReview && record.nextReview <= today) ||
+       (record.lastReview === today && (batch.firstHard?.[word] || batch.firstFuzzy?.[word])));
+  }
+
   function getTotalDueReviewCount() {
     const today = getTodayStr();
     const set = new Set(getDueReviewWords());
     const b = state.reviewBatch;
     if (b && b.date === today) {
       for (const w of (b.queue || [])) {
-        if (WORD_TO_ENTRY.has(w)) set.add(w);
+        if (pendingReview(b, w, today)) set.add(w);
       }
       for (const w of (b.retryQueue || [])) {
-        if (WORD_TO_ENTRY.has(w)) set.add(w);
+        if (pendingReview(b, w, today)) set.add(w);
       }
     }
     return set.size;
@@ -5159,8 +5122,8 @@ const DATA = {
     const b = state.reviewBatch;
     if (b && b.date === today && Array.isArray(b.words) && b.words.length > 0) {
       b.words = b.words.filter(w => WORD_TO_ENTRY.has(w));
-      b.queue = (b.queue || []).filter(w => WORD_TO_ENTRY.has(w));
-      b.retryQueue = (b.retryQueue || []).filter(w => WORD_TO_ENTRY.has(w));
+      b.queue = (b.queue || []).filter(w => pendingReview(b, w, today));
+      b.retryQueue = (b.retryQueue || []).filter(w => pendingReview(b, w, today));
       b.passed = (b.passed || []).filter(w => WORD_TO_ENTRY.has(w));
       if (!b.firstHard || typeof b.firstHard !== 'object') b.firstHard = {};
       if (!b.firstFuzzy || typeof b.firstFuzzy !== 'object') b.firstFuzzy = {};
@@ -5227,8 +5190,11 @@ const DATA = {
     // when the group spans midnight.
     const today = getTodayStr();
     if (previous.lastReview !== today) {
-      Object.assign(previous, { lastReview: today, changedAt: Math.max(Date.now(), (Number(old.changedAt) || 0) + 1), nextReview: addDaysStr(today, 1),
-        interval: 1, reps: 0, mastered: false, changedAt: Date.now() });
+      Object.assign(previous, {
+        lastReview: today, nextReview: addDaysStr(today, 1),
+        interval: 1, reps: 0, mastered: false,
+        changedAt: Math.max(Date.now(), (Number(previous.changedAt) || 0) + 1)
+      });
     }
   }
 
@@ -9928,9 +9894,11 @@ const DATA = {
     syncModeProgress();
     e.target.checked = checked;
     state.alwaysShow = e.target.checked;
-    resetCardPhase();
+    // Never discard a pending answer when changing how the next card opens.
+    const pending = hasPendingDetailDecision();
+    if (!pending) resetCardPhase();
     persist();
-    if (currentScreen === 'study') renderCard();
+    if (!pending && currentScreen === 'study' && state.view === 'card') renderCard();
   });
 
   document.getElementById('exportBtn').addEventListener('click', () => {
@@ -10138,7 +10106,7 @@ const DATA = {
     if (kind === 'review') {
       result.date = group.date;
       for (const key of ['queue', 'retryQueue']) {
-        result[key] = result[key].filter(w => state.srs[w] && !staleReviews.has(w));
+        result[key] = result[key].filter(w => pendingReview(result, w, result.date) && !staleReviews.has(w));
       }
     }
     if (kind === 'learn') result.stage = group.stage;
@@ -10185,6 +10153,12 @@ const DATA = {
           alert('备份与当前词书不匹配，请切换到' + (source ? '「' + source.title + '」' : '原词书') + '再导入。');
           return;
         }
+        const fields = ['known','star','srs','checkins','cursors','dailyLearned'];
+        const maps = fields.filter(key => Object.hasOwn(obj, key) && obj[key] != null);
+        if (!maps.length || maps.some(key => typeof obj[key] !== 'object' || Array.isArray(obj[key]))) {
+          alert('没有识别到有效的进度记录，请选择导出的 JSON 备份。');
+          return;
+        }
         const keys = [obj.known, obj.star, obj.srs].flatMap(map => Object.keys(map || {}));
         if (keys.length && !keys.some(canonicalWord)) {
           alert('备份中没有当前词书的词，请检查选择的词书。');
@@ -10192,6 +10166,7 @@ const DATA = {
         }
         clearCardHistory();
         const staleReviews = new Set();
+        const updatedReviews = new Set();
         let addedKnown = 0, addedStar = 0;
         if (obj.known && typeof obj.known === 'object') {
           for (const k of Object.keys(obj.known)) {
@@ -10235,6 +10210,7 @@ const DATA = {
             const local = state.srs[canon];
             if (newerReview(local, incoming)) {
               state.srs[canon] = { ...local, ...incoming };
+              updatedReviews.add(canon);
             } else if (local.lastReview !== incoming.lastReview ||
                        local.changedAt !== incoming.changedAt || local.nextReview !== incoming.nextReview) {
               staleReviews.add(canon);
@@ -10272,6 +10248,14 @@ const DATA = {
           }
         }
         state.group = 'all';
+        if (state.reviewBatch && updatedReviews.size) {
+          // A newer schedule supersedes only the affected words, not other pending retries.
+          const group = state.reviewBatch;
+          for (const key of ['words','queue','retryQueue','passed']) {
+            group[key] = (group[key] || []).filter(w => !updatedReviews.has(w));
+          }
+          if (!group.queue.length && !group.retryQueue.length) state.reviewBatch = null;
+        }
         if (obj.book === CURRENT_BOOK_KEY && obj.mode === APP_MODE) {
           // Merge into an existing session without rolling back its active queue.
           if (APP_MODE === 'learn') state.learnBatch = mergeBackupGroup(state.learnBatch, obj.learnBatch, 'learn');
@@ -10298,14 +10282,14 @@ const DATA = {
     const seen = new Set();
     let imported = 0;
     for (const line of lines) {
-      const key = IS_PHRASE ? line.toLowerCase() : line.split(/\s+/)[0].toLowerCase();
+      const exact = line.toLowerCase();
+      const key = !IS_PHRASE && !DICT_WORD_SET.has(exact) ? exact.split(/\s+/)[0] : exact;
       if (DICT_WORD_SET.has(key)) {
         const canon = DICT_CANONICAL.get(key);
         if (seen.has(canon)) continue;
         seen.add(canon);
         if (!state.star[canon]) imported++;
         state.star[canon] = 1;
-        delete state.known[canon];
       }
     }
     if (!seen.size) {
@@ -10376,7 +10360,6 @@ const DATA = {
     const skipStar = document.getElementById('bulkSkipStarChk').checked;
     if (!confirm('确定将「' + MODE_LABEL + ' · ' + BOOK_TITLE + '」考频前 ' + count + ' ' + UNIT + '批量设为「已斩」吗？' + (skipStar ? '\n（已在生词本里的会自动跳过）' : ''))) {
       return;
-    clearCardHistory();
     }
     let marked = 0, skipped = 0;
     const snapshot = [];
@@ -10389,21 +10372,32 @@ const DATA = {
         marked++;
       }
     }
-    state.learnBatch = null;
-    state.speedBatch = null;
+    if (marked === 0) {
+      modal.classList.remove('open');
+      showToast('没有需要补录的' + ITEM_NAME + '，已保留当前进度');
+      return;
+    }
+    clearCardHistory();
+    const before = JSON.parse(JSON.stringify({learnBatch:state.learnBatch, speedBatch:state.speedBatch}));
+    // Existing group validation skips newly known items without losing other answers.
     persist();
     buildGroupSelect();
     rebuildDeck(false);
     ensureActiveMicroBatch();
     render();
     modal.classList.remove('open');
+    const bulkRevision = modeRevision;
     showToast('已补录 ' + marked + ' ' + UNIT + '为已斩' + (skipped ? '（跳过生词 ' + skipped + ' ' + UNIT + '）' : ''), () => {
+      if (modeRevision !== bulkRevision) {
+        showToast('进度已更新，已取消撤销');
+        return;
+      }
       clearCardHistory();
       for (const item of snapshot) {
         if (item.prevKnown) state.known[item.w] = 1; else delete state.known[item.w];
       }
-      state.learnBatch = null;
-      state.speedBatch = null;
+      state.learnBatch = before.learnBatch;
+      state.speedBatch = before.speedBatch;
       persist();
       buildGroupSelect();
       rebuildDeck(false);
@@ -10641,7 +10635,26 @@ const DATA = {
     }
   });
 
+  let dateTimer;
+  let displayedDay = getTodayStr();
+  function watchDate() {
+    clearTimeout(dateTimer);
+    if (document.hidden) return;
+    const day = getTodayStr();
+    if (day !== displayedDay) {
+      displayedDay = day;
+      ensureDailyBucket();
+      pickNextCoverTheme();
+      applyCoverThemeToDom();
+      if (bookModalEl.classList.contains('open')) renderBookModal();
+      if (modal.classList.contains('open')) renderSettingsStats();
+    }
+    const midnight = new Date();
+    midnight.setHours(24, 0, 0, 0);
+    dateTimer = setTimeout(watchDate, Math.max(100, midnight.getTime() - Date.now() + 50));
+  }
   function refreshOnForeground() {
+    watchDate();
     syncModeProgress();
     if (pendingShadowPersisted) {
       pendingShadowPersisted = false;
@@ -10704,6 +10717,7 @@ const DATA = {
   buildGroupSelect();
   rebuildDeck(false);
   showCover();
+  watchDate();
   restoreNewerFromIdb();
   try {
     const sp = new URLSearchParams(location.search);

@@ -243,6 +243,70 @@ window.VocabUI = (() => {
       return best?weights.indexOf(best)*15:null;
     } catch { return null; }
   }
+  // Share a single shuffle across books. Only time spent away counts.
+  const coverKey = 'vocab_cover_bg_meta_v1';
+  const lastKey = 'vocab_last_cover_bg_idx';
+  const cooldown = 5 * 60 * 1000;
+  let memoryCover;
+  function readCover() {
+    try {
+      const saved = JSON.parse(localStorage.getItem(coverKey));
+      if (saved && typeof saved === 'object' && !Array.isArray(saved)) return saved;
+      return {idx: parseInt(localStorage.getItem(lastKey),10)};
+    } catch { return memoryCover || {}; }
+  }
+  function saveCover(meta) {
+    memoryCover=meta;
+    try {
+      localStorage.setItem(coverKey,JSON.stringify(meta));
+      localStorage.setItem(lastKey,String(meta.idx));
+    } catch {}
+  }
+  function leaveCover() {
+    const meta=readCover();
+    meta.lastLeaveAt=Date.now();
+    saveCover(meta);
+  }
+  function shuffle(indices,previous) {
+    for (let i=indices.length-1;i>0;i--) {
+      const j=Math.floor(Math.random()*(i+1));
+      [indices[i],indices[j]]=[indices[j],indices[i]];
+    }
+    if (indices.length>1 && indices[0]===previous) {
+      const j=1+Math.floor(Math.random()*(indices.length-1));
+      [indices[0],indices[j]]=[indices[j],indices[0]];
+    }
+    return indices;
+  }
+  function pickCover(day) {
+    const meta=readCover(), now=Date.now(), total=wallpapers.length;
+    const valid=i=>Number.isInteger(i) && i>=0 && i<total;
+    const rotate=!valid(meta.idx) || meta.day!==day ||
+      (meta.lastLeaveAt>0 && now-meta.lastLeaveAt>=cooldown);
+    const queue=meta.remaining;
+    if (meta.total!==total || !Array.isArray(queue) || !queue.every(valid) ||
+        queue.includes(meta.idx) || new Set(queue).size!==queue.length) {
+      // When upgrading, count the current wallpaper as the first of this round.
+      meta.remaining=shuffle(wallpapers.map((_,i)=>i).filter(i=>i!==meta.idx));
+      meta.total=total;
+    }
+    if (rotate) {
+      // An uncached request that only showed a fallback still needs a turn.
+      if (meta.offlineFor && wallpapers[meta.idx]?.bg===meta.offlineFor) {
+        meta.remaining.push(meta.idx);
+        delete meta.offlineFor;
+      }
+      if (!meta.remaining.length) meta.remaining=shuffle(wallpapers.map((_,i)=>i),meta.idx);
+      meta.previous=meta.offlineBg || wallpapers[meta.idx]?.bg;
+      delete meta.offlineBg;
+      meta.idx=meta.remaining.shift();
+      meta.pickedAt=now;
+      meta.day=day;
+    }
+    meta.lastLeaveAt=0;
+    saveCover(meta);
+    return wallpapers[meta.idx];
+  }
   // Choose an available photo before the worker substitutes a different image.
   // The caption and accent must both describe the photo that is actually shown.
   async function offlinePhoto(url) {
@@ -250,7 +314,26 @@ window.VocabUI = (() => {
       const cache = await caches.open('cet4-bg-v1');
       const urls = new Set((await cache.keys()).map(req=>req.url.split('?')[0]));
       const available = wallpapers.filter(w=>urls.has(new URL(w.bg,document.baseURI).href));
-      return available.find(w=>w.bg===url) || available[Math.floor(Math.random()*available.length)] || wallpapers[0];
+      const exact=available.find(w=>w.bg===url);
+      if (exact) return exact;
+      if (!available.length) available.push(wallpapers[0]);
+      // If disconnected, rotate through cached alternatives without fetching the library.
+      const meta=readCover();
+      if (meta.offlineFor===url && available.some(w=>w.bg===meta.offlineBg)) {
+        return available.find(w=>w.bg===meta.offlineBg);
+      }
+      const remaining=meta.remaining || [];
+      const next=remaining.find(i=>available.includes(wallpapers[i]));
+      // Only repeat cached images once none of the remaining photos are available.
+      const ids=available.map(w=>w.bg);
+      let left=(meta.offlineLeft || []).filter(bg=>ids.includes(bg));
+      if (!left.length || left[0]===meta.previous) left=shuffle(ids,meta.previous);
+      const bg=next==null ? left.shift() : wallpapers[next].bg;
+      if (wallpapers[meta.idx]?.bg===url) {
+        meta.remaining=remaining.filter(i=>i!==next);
+        saveCover({...meta,offlineFor:url,offlineBg:bg,offlineLeft:left});
+      }
+      return available.find(w=>w.bg===bg);
     } catch { return null; }
   }
   let fallback;
@@ -274,6 +357,14 @@ window.VocabUI = (() => {
     img.alt='';
     img.onload=()=>{
       if(requested!==url) return;
+      if (source===url) {
+        const meta=readCover();
+        if (meta.offlineFor===url) {
+          delete meta.offlineFor;
+          delete meta.offlineBg;
+          saveCover(meta);
+        }
+      }
       const old=current;
       current=img;
       const n=Number(source.match(/bg-(\d+)\.jpg/i)?.[1]);
@@ -302,7 +393,7 @@ window.VocabUI = (() => {
     return svg(isCard?'M8 5h13M8 12h13M8 19h13M3 5h.5M3 12h.5M3 19h.5':'M3 5h18v14H3zM7 9h10M7 13h6');
   }
   render();
-  return {wallpapers,wallpaper,audio,listIcon,bind(fn){themeFn=fn;}, mode(fallback){
+  return {wallpapers,wallpaper,pickCover,leaveCover,audio,listIcon,bind(fn){themeFn=fn;}, mode(fallback){
     try { if(pref.skin==='night' && !localStorage.getItem('cet4_home_theme')) return 'dark'; } catch {}
     return fallback;
   }};
