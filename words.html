@@ -3653,6 +3653,7 @@
   }
   .list-load-more:active { transform: scale(0.98); }
 </style>
+<link rel="stylesheet" href="./themes.css?v=41">
 </head>
 <body>
 <!-- Cover Hub View (Wallpaper + Check-in + Learn / Review) -->
@@ -4342,6 +4343,7 @@
     <div class="small-note" style="text-align:center;margin-top:8px;">支持 JPG / PNG / WebP，导入后自动居中裁剪为圆形并保存在本地</div>
   </div>
 </div>
+<script src="./themes.js?v=42"></script>
 <script>
 const IS_PHRASE = false;
 const SINGLE_DATASET = true;
@@ -4428,35 +4430,7 @@ const DATA = {
   const COVER_BG_LAST_KEY = 'vocab_last_cover_bg_idx';
   const COVER_BG_META_KEY = 'vocab_cover_bg_meta_v1';
   const COVER_BG_COOLDOWN_MS = 30 * 60 * 1000; // 离开满 30 分钟或跨天再切换新壁纸
-  const COVER_WALLPAPERS = [
-    { bg: './bg/bg-01.jpg', label: '富士山 · 樱花' },
-    { bg: './bg/bg-02.jpg', label: '箱根 · 湖中鸟居' },
-    { bg: './bg/bg-03.jpg', label: '京都 · 山林鸟居' },
-    { bg: './bg/bg-04.jpg', label: '京都 · 秋叶古寺' },
-    { bg: './bg/bg-05.jpg', label: '河口湖 · 富士雪影' },
-    { bg: './bg/bg-06.jpg', label: '京都 · 枯山水' },
-    { bg: './bg/bg-07.jpg', label: '岚山 · 雨后竹林' },
-    { bg: './bg/bg-08.jpg', label: '熊野 · 杉林神社' },
-    { bg: './bg/bg-09.jpg', label: '白川乡 · 冬夜雪村' },
-    { bg: './bg/bg-10.jpg', label: '京都 · 雨夜二年坂' },
-    { bg: './bg/bg-11.jpg', label: '奈良 · 银杏小鹿' },
-    { bg: './bg/bg-12.jpg', label: '镰仓 · 湘南电车' },
-    { bg: './bg/bg-13.jpg', label: '旧金山 · 金门大桥' },
-    { bg: './bg/bg-14.jpg', label: '旧金山 · 叮当车' },
-    { bg: './bg/bg-15.jpg', label: '纽约 · 布鲁克林大桥' },
-    { bg: './bg/bg-16.jpg', label: '黄石 · 大棱镜温泉' },
-    { bg: './bg/bg-17.jpg', label: '亚利桑那 · 大峡谷' },
-    { bg: './bg/bg-18.jpg', label: '加州 · 优胜美地' },
-    { bg: './bg/bg-19.jpg', label: '犹他 · 纪念碑谷' },
-    { bg: './bg/bg-20.jpg', label: '加州 · 一号公路' },
-    { bg: './bg/bg-21.jpg', label: '缅因 · 海岬灯塔' },
-    { bg: './bg/bg-22.jpg', label: '蒙大拿 · 冰川公园' },
-    { bg: './bg/bg-23.jpg', label: '纽约 · 中央公园' },
-    { bg: './bg/bg-24.jpg', label: '纽约 · 帝国大厦' },
-    { bg: './bg/bg-25.jpg', label: '纽约 · 苏豪石板街' },
-    { bg: './bg/bg-26.jpg', label: '旧金山 · 阿拉莫广场' },
-    { bg: './bg/bg-27.jpg', label: '旧金山 · 双子峰夜景' }
-  ];
+  const COVER_WALLPAPERS = window.VocabUI?.wallpapers || [{ bg: './bg/bg-01.jpg', label: '富士山 · 樱花' }];
   let currentCoverTheme = null;
   function readCoverBgMeta() {
     const total = COVER_WALLPAPERS.length;
@@ -4532,9 +4506,10 @@ const DATA = {
       const coverEl = document.getElementById('coverView');
       if (coverEl) {
         const tod = getTimeOfDayTheme();
-        coverEl.style.backgroundImage = "url('" + tod.bg + "')";
         const lbl = document.getElementById('coverPeriodLabel');
         if (lbl) lbl.textContent = tod.label;
+        if (window.VocabUI) VocabUI.wallpaper(tod.bg);
+        else coverEl.style.backgroundImage = "url('" + tod.bg + "')";
       }
     }
   }
@@ -4927,12 +4902,76 @@ const DATA = {
     starBatch: sharedStarInit.batch
   };
 
+  const writerId = Date.now().toString(36) + '-' + Math.random().toString(36).slice(2);
+  let writeNumber = 0;
+  const revisionOf = data => data && (data._revision || data._ts || 0);
+  let modeRevision = revisionOf(readJsonStorage(STORE_KEY));
+  let receivingProgress = false;
+
+  function clearCardHistory() {
+    historyStack = [];
+    learnHistoryStack = [];
+    singleBatchHistoryStack = [];
+    reviewHistoryStack = [];
+    pendingSnapshot = null;
+    pendingShadowPersisted = false;
+    reviewSessionFailed = {};
+    reviewSessionFuzzy = {};
+    speedSessionFailed = {};
+    speedSessionFuzzy = {};
+  }
+
+  function syncModeProgress() {
+    const latest = readJsonStorage(STORE_KEY);
+    if (receivingProgress || revisionOf(latest) === modeRevision) return;
+    receivingProgress = true;
+    try {
+      const incoming = latest || {};
+      modeRevision = revisionOf(latest);
+      localInitTs = incoming._ts || 0;
+      lastPersistTs = Math.max(lastPersistTs, localInitTs);
+      clearCardHistory();
+      state.known = incoming.known || {};
+      state.srs = incoming.srs || {};
+      state.cursors = incoming.cursors || {};
+      state.learnBatch = incoming.learnBatch || null;
+      state.speedBatch = incoming.speedBatch || null;
+      state.reviewBatch = incoming.reviewBatch || null;
+      state.dailyLearned = incoming.dailyLearned || null;
+      ensureDailyBucket();
+      state.checkins = loadSharedCheckins(incoming.checkins);
+      reloadSharedStarFromStorage();
+      if (typeof incoming.autoSpeak === 'boolean') state.autoSpeak = incoming.autoSpeak;
+      if (typeof incoming.alwaysShow === 'boolean') state.alwaysShow = incoming.alwaysShow;
+      document.getElementById('autoSpeakChk').checked = state.autoSpeak;
+      document.getElementById('alwaysShowChk').checked = state.alwaysShow;
+      rebuildDeck(true);
+      ensureActiveMicroBatch();
+      render();
+      if (bookModalEl.classList.contains('open')) renderBookModal();
+      if (modal.classList.contains('open')) renderSettingsStats();
+      if (searchState.currentEntry) updateSearchDetailStatusUI();
+    } finally {
+      receivingProgress = false;
+    }
+  }
+
   function persist(opts) {
     const isBootInit = !!(opts && opts.isBootInit);
+    if (receivingProgress) return;
+    if (!isBootInit && revisionOf(readJsonStorage(STORE_KEY)) !== modeRevision) {
+      // Defer rebuilding until the current card handler has finished.
+      queueMicrotask(() => {
+        syncModeProgress();
+        showToast('其他页面已更新进度，已同步，请确认本次操作');
+      });
+      return;
+    }
     if (!isBootInit) userMutatedSinceBoot = true;
     try {
       const ts = isBootInit ? localInitTs : nextPersistTs();
       const raw = JSON.stringify({
+        _revision: writerId + '-' + (++writeNumber),
         _v: 3,
         _ts: ts,
         mode: APP_MODE,
@@ -4960,6 +4999,8 @@ const DATA = {
         dailyLearned: state.dailyLearned
       });
       localStorage.setItem(STORE_KEY, raw);
+      modeRevision = writerId + '-' + writeNumber;
+      localInitTs = ts;
       if (!isBootInit) idbPut(STORE_KEY, raw);
       saveSharedStarBook(state.star, state.starOrder, state.cursors[STAR_CURSOR_KEY] || '', state.starBatch, opts);
       localStorage.setItem('cet4_plan_target_words', String(state.dailyTarget || 0));
@@ -4974,6 +5015,7 @@ const DATA = {
   function restoreNewerFromIdb() {
     Promise.all([idbGet(STORE_KEY), idbGet(STAR_SHARED_KEY)]).then(([idbStoreRaw, idbStarRaw]) => {
       if (userMutatedSinceBoot) return;
+      if (revisionOf(readJsonStorage(STORE_KEY)) !== modeRevision) return;
       let restored = false;
 
       if (idbStoreRaw) {
@@ -4981,6 +5023,7 @@ const DATA = {
           const obj = JSON.parse(idbStoreRaw);
           if (obj && typeof obj === 'object' && typeof obj._ts === 'number' && obj._ts > localInitTs) {
             localStorage.setItem(STORE_KEY, idbStoreRaw);
+            modeRevision = revisionOf(obj);
             localInitTs = obj._ts;
             if (obj._ts > lastPersistTs) lastPersistTs = obj._ts;
             state.known = (obj.known && typeof obj.known === 'object') ? Object.assign({}, obj.known) : {};
@@ -5174,6 +5217,21 @@ const DATA = {
     return { date: earliest, days, count: countOnEarliest };
   }
 
+  function keepRetrySchedule(word, outcome) {
+    const previous = state.srs[word];
+    if (!previous) {
+      scheduleInitialSrs(word, outcome);
+      return;
+    }
+    // An earlier mistake already changed ease/lapses. Only renew the date
+    // when the group spans midnight.
+    const today = getTodayStr();
+    if (previous.lastReview !== today) {
+      Object.assign(previous, { lastReview: today, changedAt: Math.max(Date.now(), (Number(old.changedAt) || 0) + 1), nextReview: addDaysStr(today, 1),
+        interval: 1, reps: 0, mastered: false, changedAt: Date.now() });
+    }
+  }
+
   function scheduleInitialSrs(word, outcome) {
     // outcome: 'hard' (direct tomorrow review) | 'fuzzy' (tomorrow review) | 'easy' (clean pass -> 3 days)
     const today = getTodayStr();
@@ -5186,7 +5244,7 @@ const DATA = {
         ease: Math.max(1.3, Number(((old.ease || 2.2) - 0.2).toFixed(2))),
         reps: 0,
         lapses: (old.lapses || 0) + 1,
-        lastReview: today,
+        lastReview: today, changedAt: Math.max(Date.now(), (Number(old.changedAt) || 0) + 1),
         nextReview: tomorrow,
         mastered: false
       };
@@ -5196,7 +5254,7 @@ const DATA = {
         ease: Math.max(1.3, Number(((old.ease || 2.2) - 0.1).toFixed(2))),
         reps: 0,
         lapses: old.lapses || 0,
-        lastReview: today,
+        lastReview: today, changedAt: Math.max(Date.now(), (Number(old.changedAt) || 0) + 1),
         nextReview: tomorrow,
         mastered: false
       };
@@ -5210,7 +5268,7 @@ const DATA = {
         ease: Math.min(2.8, Number((old.ease || 2.2).toFixed(2))),
         reps: 1,
         lapses: old.lapses || 0,
-        lastReview: today,
+        lastReview: today, changedAt: Math.max(Date.now(), (Number(old.changedAt) || 0) + 1),
         nextReview: addDaysStr(today, 3),
         mastered: false
       };
@@ -5232,7 +5290,7 @@ const DATA = {
         ease: Math.max(1.3, Number(((old.ease || 2.2) - 0.25).toFixed(2))),
         reps: 0,
         lapses: (old.lapses || 0) + 1,
-        lastReview: today,
+        lastReview: today, changedAt: Math.max(Date.now(), (Number(old.changedAt) || 0) + 1),
         nextReview: tomorrow,
         mastered: false
       };
@@ -5247,7 +5305,7 @@ const DATA = {
         ease: Math.max(1.3, Number(((old.ease || 2.2) - 0.15).toFixed(2))),
         reps: Math.max(0, (old.reps || 0) - 1),
         lapses: old.lapses || 0,
-        lastReview: today,
+        lastReview: today, changedAt: Math.max(Date.now(), (Number(old.changedAt) || 0) + 1),
         nextReview: addDaysStr(today, newInterval),
         mastered: false
       };
@@ -5260,7 +5318,7 @@ const DATA = {
       state.srs[word] = Object.assign({}, old, {
         interval: 1,
         reps: 0,
-        lastReview: today,
+        lastReview: today, changedAt: Math.max(Date.now(), (Number(old.changedAt) || 0) + 1),
         nextReview: tomorrow,
         mastered: false
       });
@@ -5270,7 +5328,7 @@ const DATA = {
       const iv = Math.max(1, Math.min(2, old.interval || 1));
       state.srs[word] = Object.assign({}, old, {
         interval: iv,
-        lastReview: today,
+        lastReview: today, changedAt: Math.max(Date.now(), (Number(old.changedAt) || 0) + 1),
         nextReview: addDaysStr(today, iv),
         mastered: false
       });
@@ -5294,7 +5352,7 @@ const DATA = {
       ease: nextEase,
       reps: nextReps,
       lapses: old.lapses || 0,
-      lastReview: today,
+      lastReview: today, changedAt: Math.max(Date.now(), (Number(old.changedAt) || 0) + 1),
       nextReview: addDaysStr(today, nextInterval),
       mastered: isMastered
     };
@@ -5639,12 +5697,13 @@ const DATA = {
   function renderCover() {
     const tod = getTimeOfDayTheme();
     const coverEl = document.getElementById('coverView');
-    coverEl.style.backgroundImage = "url('" + tod.bg + "')";
+    document.getElementById('coverPeriodLabel').textContent = tod.label;
+    if (window.VocabUI) VocabUI.wallpaper(tod.bg);
+    else coverEl.style.backgroundImage = "url('" + tod.bg + "')";
 
     const dotEl = document.getElementById('coverModeDot');
     dotEl.classList.toggle('speed', APP_MODE === 'speed');
     document.getElementById('coverModeLabel').textContent = MODE_LABEL;
-    document.getElementById('coverPeriodLabel').textContent = tod.label;
 
     // Check-in card: show ONLY when today has not been checked in yet
     const today = getTodayStr();
@@ -5793,7 +5852,7 @@ const DATA = {
       const home = localStorage.getItem(HOME_THEME_KEY);
       if (home === 'dark' || home === 'light') state.theme = home;
     } catch {}
-    document.documentElement.setAttribute('data-theme', state.theme);
+    document.documentElement.setAttribute('data-theme', window.VocabUI?.mode(state.theme) || state.theme);
   }
 
   function buildGroupSelect() {
@@ -6275,7 +6334,7 @@ const DATA = {
     mount.querySelectorAll('[data-speak]').forEach(el => {
       el.addEventListener('click', (e) => {
         e.stopPropagation();
-        speakWord(el.getAttribute('data-speak'));
+        speakWord(el.getAttribute('data-speak'), { control: el });
       });
     });
   }
@@ -6329,6 +6388,7 @@ const DATA = {
           const usVoice = voices.find(v => /^en[-_]US$/i.test(v.lang)) || voices.find(v => /^en/i.test(v.lang));
           if (usVoice) u.voice = usVoice;
           u.rate = 0.94;
+          window.VocabUI?.audio(u, opts?.control);
           window.speechSynthesis.speak(u);
         } catch {}
       }
@@ -6344,6 +6404,7 @@ const DATA = {
             useSpeechFallback();
           }
         };
+        window.VocabUI?.audio(a, opts?.control);
         const p = a.play();
         if (p && typeof p.catch === 'function') {
           p.catch((err) => {
@@ -6623,7 +6684,7 @@ const DATA = {
 
     const modeToggleBtn = document.getElementById('modeToggleBtn');
     modeToggleBtn.style.display = sessionMode === 'review' ? 'none' : 'inline-flex';
-    modeToggleBtn.textContent = state.view === 'card' ? '📋' : '🃏';
+    modeToggleBtn.innerHTML = window.VocabUI?.listIcon(state.view === 'card') || (state.view === 'card' ? '📋' : '🃏');
 
     const titleSpan = document.getElementById('studyTitleSpan');
     const subSpan = document.getElementById('studySubSpan');
@@ -6873,6 +6934,7 @@ const DATA = {
         enWrap.style.display = 'flex';
         s2Wrap.style.display = 'none';
         document.getElementById('cardWord').textContent = word;
+        document.getElementById('cardWord').classList.toggle('v-long', word.length > 11);
         document.getElementById('cardPhone').textContent = phone || (IS_PHRASE ? '美式朗读' : '/-/');
         const expObj = EXP[wid] || {};
         const exWrap = document.getElementById('recallExampleWrap');
@@ -7129,6 +7191,14 @@ const DATA = {
       commitReviewDecision(choice, silent);
       return;
     }
+    // Peek/always-show buttons commit directly without onChooseHard.
+    if (choice === 'hard' && state.detailIntent !== 'hard') {
+      const entry = getCurrentCardEntry();
+      if (!entry) return;
+      const word = DICT[entry.item[0]][0];
+      capturePending(word);
+      scheduleInitialSrs(word, 'hard');
+    }
     if (isLearnTwoStageActive()) {
       commitLearnStage1(choice, silent);
       return;
@@ -7179,9 +7249,9 @@ const DATA = {
       state.known[word] = 1;
       if (!isStar && !wasKnownNow) recordLearnedToday(word);
       if (b.firstHard[word]) {
-        scheduleInitialSrs(word, 'hard');
+        keepRetrySchedule(word, 'hard');
       } else if (b.firstFuzzy[word]) {
-        scheduleInitialSrs(word, 'fuzzy');
+        keepRetrySchedule(word, 'fuzzy');
       } else {
         scheduleInitialSrs(word, 'easy');
       }
@@ -7204,7 +7274,6 @@ const DATA = {
     } else {
       b.firstHard[word] = 1;
       delete state.known[word];
-      scheduleInitialSrs(word, 'hard');
       if (stillStarred) {
         b.retryQueue.push(word);
         toastMsg = '已记为不认识：本组末尾将再次出现，明天安排复习';
@@ -7399,7 +7468,6 @@ const DATA = {
         b.retryQueue.push(word);
       } else {
         b.firstHard[word] = 1;
-        scheduleInitialSrs(word, 'hard');
         b.retryQueue.push(word);
       }
     } else {
@@ -7409,7 +7477,6 @@ const DATA = {
         if (!b.passedStage1.includes(word)) b.passedStage1.push(word);
       } else {
         b.firstHard[word] = 1;
-        scheduleInitialSrs(word, 'hard');
         b.retryQueue.push(word);
       }
     }
@@ -7470,7 +7537,6 @@ const DATA = {
       if (!b.passedStage2.includes(word)) b.passedStage2.push(word);
     } else {
       b.firstHard[word] = 1;
-      scheduleInitialSrs(word, 'hard');
       b.retryQueue.push(word);
     }
 
@@ -7490,7 +7556,7 @@ const DATA = {
           state.known[w] = 1;
           recordLearnedToday(w);
           if (b.firstHard[w]) {
-            scheduleInitialSrs(w, 'hard');
+            keepRetrySchedule(w, 'hard');
             tomorrowCnt++;
           } else if (b.firstFuzzy[w]) {
             scheduleInitialSrs(w, 'fuzzy');
@@ -7562,9 +7628,9 @@ const DATA = {
       state.known[word] = 1;
       if (!wasKnownNow && state.filter === 'todo') recordLearnedToday(word);
       if (speedSessionFailed[word]) {
-        scheduleInitialSrs(word, 'hard');
+        keepRetrySchedule(word, 'hard');
       } else if (speedSessionFuzzy[word]) {
-        scheduleInitialSrs(word, 'fuzzy');
+        keepRetrySchedule(word, 'fuzzy');
       } else {
         scheduleInitialSrs(word, 'easy');
       }
@@ -7598,7 +7664,6 @@ const DATA = {
       speedSessionFailed[word] = true;
       const wasKnownNow = !!state.known[word];
       delete state.known[word];
-      scheduleInitialSrs(word, 'hard');
       persist();
       if (state.filter === 'known') {
         activeDeck.splice(state.idx, 1);
@@ -8210,6 +8275,7 @@ const DATA = {
         const knownBtn = div.querySelector('[data-act="known"]');
         if (knownBtn) {
           knownBtn.addEventListener('click', (e) => {
+            clearCardHistory();
             if (state.known[word]) {
               delete state.known[word];
             } else {
@@ -8970,7 +9036,7 @@ const DATA = {
       checkinBtn.classList.add('vanishing');
       setTimeout(() => {
         renderCover();
-      }, 260);
+      }, 370);
     } else {
       renderCover();
     }
@@ -9212,7 +9278,7 @@ const DATA = {
 
     const today = getTodayStr();
     const curBook = PLAN_BOOKS.find(b => b.id === CURRENT_BOOK_KEY) || PLAN_BOOKS[0];
-    const knownCnt = Object.keys(state.known || {}).length;
+    const knownCnt = getTotalLearnedCount();
     const dueCnt = getTotalDueReviewCount();
     const pct = curBook.total > 0 ? Math.min(100, (knownCnt / curBook.total) * 100) : 0;
 
@@ -9288,7 +9354,7 @@ const DATA = {
       items[i].setAttribute('aria-selected', d === 0 ? 'true' : 'false');
     }
     const curBook = PLAN_BOOKS.find(b => b.id === CURRENT_BOOK_KEY) || PLAN_BOOKS[0];
-    const remain = Math.max(0, curBook.total - Object.keys(state.known || {}).length);
+    const remain = Math.max(0, curBook.total - getTotalLearnedCount());
     planFinishDateEl.textContent = formatEstimatedFinishDate(wheelSelectedVal, remain);
   }
 
@@ -9347,10 +9413,10 @@ const DATA = {
 
   document.getElementById('confirmPlanTargetBtn').addEventListener('click', () => {
     const nextTarget = wheelFreeChosen ? 0 : wheelSelectedVal;
-    state.dailyTarget = nextTarget;
-    ensureDailyBucket().extra = 0;
-    state.learnBatch = null;
-    state.speedBatch = null;
+    if (state.dailyTarget !== nextTarget) {
+      state.dailyTarget = nextTarget;
+      ensureDailyBucket().extra = 0;
+    }
     persist();
     closePlanTargetModal();
     renderBookModal();
@@ -9403,7 +9469,7 @@ const DATA = {
 
   function syncThemePillUI() {
     document.querySelectorAll('#themePillSwitch .theme-pill-half').forEach(btn => {
-      btn.classList.toggle('active', btn.dataset.themeOpt === state.theme);
+      btn.classList.toggle('active', btn.dataset.themeOpt === document.documentElement.dataset.theme);
     });
   }
 
@@ -9547,6 +9613,8 @@ const DATA = {
   document.getElementById('sdToggleKnownBtn').addEventListener('click', () => {
     if (!searchState.currentEntry) return;
     const word = DICT[searchState.currentEntry.wid][0];
+    clearCardHistory();
+    if (currentScreen === 'study') resetCardPhase();
     if (state.known[word]) {
       delete state.known[word];
       showToast('已移出「已斩」');
@@ -9628,7 +9696,7 @@ const DATA = {
   document.getElementById('recallExampleBtn').addEventListener('click', (e) => {
     e.stopPropagation();
     const en = e.currentTarget.getAttribute('data-speak');
-    if (en) speakWord(en);
+    if (en) speakWord(en, { control: e.currentTarget });
   });
 
   document.getElementById('detailSpellBtn').addEventListener('click', (e) => {
@@ -9843,16 +9911,22 @@ const DATA = {
     const btn = e.target.closest('.theme-pill-half');
     if (!btn) return;
     const nextTheme = btn.dataset.themeOpt === 'dark' ? 'dark' : 'light';
-    if (nextTheme === state.theme) return;
+    if (nextTheme === document.documentElement.dataset.theme) return;
     setGlobalTheme(nextTheme);
     syncThemePillUI();
   });
   document.getElementById('autoSpeakChk').addEventListener('change', e => {
+    const checked = e.target.checked;
+    syncModeProgress();
+    e.target.checked = checked;
     state.autoSpeak = e.target.checked;
     if (!state.autoSpeak) pendingInitialSpeak = null;
     persist();
   });
   document.getElementById('alwaysShowChk').addEventListener('change', e => {
+    const checked = e.target.checked;
+    syncModeProgress();
+    e.target.checked = checked;
     state.alwaysShow = e.target.checked;
     resetCardPhase();
     persist();
@@ -10003,11 +10077,16 @@ const DATA = {
     });
   });
 
-  // Full progress backup & migration (version 3: includes SRS + checkins, isolated per mode)
+  // v4 adds book identity and resumable groups. Legacy progress remains importable.
   function buildBackupPayload() {
     syncStarOrder();
     return JSON.stringify({
-      version: 3,
+      version: 4,
+      book: CURRENT_BOOK_KEY,
+      learnBatch: state.learnBatch,
+      speedBatch: state.speedBatch,
+      reviewBatch: state.reviewBatch,
+      starBatch: state.starBatch,
       mode: APP_MODE,
       exportedAt: new Date().toISOString(),
       ds: 'full',
@@ -10032,6 +10111,65 @@ const DATA = {
     });
   }
 
+  function canonicalWord(value) {
+    if (typeof value !== 'string') return null;
+    return WORD_TO_ENTRY.has(value) ? value : DICT_CANONICAL.get(value.toLowerCase());
+  }
+
+  // Each batch is a small snapshot. Ignore malformed groups without losing
+  // the dictionary progress in the rest of an otherwise readable backup.
+  function readBackupGroup(group, kind, staleReviews) {
+    if (!group || !Array.isArray(group.words) || !group.words.length || group.words.length > 10) return null;
+    if (kind === 'review' && group.date !== getTodayStr()) return null;
+    if (kind === 'learn' && ![1, 2].includes(group.stage)) return null;
+    const words = new Set(group.words);
+    if (words.size !== group.words.length || group.words.some(w => !WORD_TO_ENTRY.has(w))) return null;
+    const result = { words: group.words.slice(), round: Number.isInteger(group.round) && group.round > 0 ? group.round : 1 };
+    const lists = kind === 'learn' ? ['passedStage1', 'passedStage2'] : ['passed'];
+    for (const key of ['queue', 'retryQueue', ...lists]) {
+      const values = group[key];
+      if (!Array.isArray(values) || values.length > words.size || values.some(w => !words.has(w))) return null;
+      result[key] = [...new Set(values)];
+    }
+    for (const key of ['firstHard', 'firstFuzzy']) {
+      result[key] = {};
+      for (const w of words) if (group[key] && group[key][w]) result[key][w] = 1;
+    }
+    if (kind === 'review') {
+      result.date = group.date;
+      for (const key of ['queue', 'retryQueue']) {
+        result[key] = result[key].filter(w => state.srs[w] && !staleReviews.has(w));
+      }
+    }
+    if (kind === 'learn') result.stage = group.stage;
+    if (kind === 'star') result.nextWord = canonicalWord(group.nextWord) || '';
+    if (kind === 'learn' || kind === 'speed') result.group = 'all';
+    return result.queue.length || result.retryQueue.length ? result : null;
+  }
+
+  function mergeBackupGroup(current, incoming, kind, staleReviews) {
+    const restored = readBackupGroup(incoming, kind, staleReviews);
+    if (kind === 'review' && current && current.date !== getTodayStr()) current = null;
+    if (!restored || !current) return restored || current;
+    // Opening a deck creates a group before the first answer. It has no
+    // progress to protect and must not block an actual saved checkpoint.
+    const untouched = current.round === 1 && current.stage !== 2 &&
+      current.words?.length === current.queue?.length &&
+      !current.retryQueue?.length && !current.passed?.length &&
+      !current.passedStage1?.length && !current.passedStage2?.length &&
+      !Object.keys(current.firstHard || {}).length && !Object.keys(current.firstFuzzy || {}).length;
+    return untouched ? restored : current;
+  }
+
+  function newerReview(local, incoming) {
+    if (!local) return true;
+    const previous = local.lastReview || '';
+    const next = incoming.lastReview || '';
+    if (previous !== next) return next > previous;
+    // With legacy backups, an equal date alone cannot prove a newer answer.
+    return Number(incoming.changedAt || 0) > Number(local.changedAt || 0);
+  }
+
   function applyImportedText(rawText) {
     const text = (rawText || '').trim();
     if (!text) {
@@ -10042,11 +10180,24 @@ const DATA = {
       try {
         const obj = JSON.parse(text);
         if (!obj || typeof obj !== 'object') throw new Error('格式无效');
+        if (obj.book && obj.book !== CURRENT_BOOK_KEY) {
+          const source = PLAN_BOOKS.find(b => b.id === obj.book);
+          alert('备份与当前词书不匹配，请切换到' + (source ? '「' + source.title + '」' : '原词书') + '再导入。');
+          return;
+        }
+        const keys = [obj.known, obj.star, obj.srs].flatMap(map => Object.keys(map || {}));
+        if (keys.length && !keys.some(canonicalWord)) {
+          alert('备份中没有当前词书的词，请检查选择的词书。');
+          return;
+        }
+        clearCardHistory();
+        const staleReviews = new Set();
         let addedKnown = 0, addedStar = 0;
         if (obj.known && typeof obj.known === 'object') {
           for (const k of Object.keys(obj.known)) {
             if (obj.known[k]) {
-              const canon = DICT_CANONICAL.get(k.toLowerCase()) || k;
+              const canon = canonicalWord(k);
+              if (!canon) continue;
               if (!state.known[canon]) addedKnown++;
               state.known[canon] = 1;
             }
@@ -10055,7 +10206,8 @@ const DATA = {
         if (obj.star && typeof obj.star === 'object') {
           for (const k of Object.keys(obj.star)) {
             if (obj.star[k]) {
-              const canon = DICT_CANONICAL.get(k.toLowerCase()) || k;
+              const canon = canonicalWord(k);
+              if (!canon) continue;
               if (!state.star[canon]) addedStar++;
               state.star[canon] = 1;
             }
@@ -10063,8 +10215,8 @@ const DATA = {
         }
         if (Array.isArray(obj.starOrder)) {
           const importedOrder = obj.starOrder
-            .map(k => DICT_CANONICAL.get(String(k).toLowerCase()) || String(k))
-            .filter(w => state.star[w]);
+            .map(canonicalWord)
+            .filter(w => w && state.star[w]);
           const seen = new Set(importedOrder);
           const merged = importedOrder.slice();
           for (const w of (state.starOrder || [])) {
@@ -10077,9 +10229,15 @@ const DATA = {
         }
         if (obj.srs && typeof obj.srs === 'object') {
           for (const k of Object.keys(obj.srs)) {
-            const canon = DICT_CANONICAL.get(k.toLowerCase()) || k;
-            if (obj.srs[k] && typeof obj.srs[k] === 'object') {
-              state.srs[canon] = Object.assign({}, state.srs[canon] || {}, obj.srs[k]);
+            const canon = canonicalWord(k);
+            const incoming = obj.srs[k];
+            if (!canon || !incoming || typeof incoming !== 'object' || Array.isArray(incoming)) continue;
+            const local = state.srs[canon];
+            if (newerReview(local, incoming)) {
+              state.srs[canon] = { ...local, ...incoming };
+            } else if (local.lastReview !== incoming.lastReview ||
+                       local.changedAt !== incoming.changedAt || local.nextReview !== incoming.nextReview) {
+              staleReviews.add(canon);
             }
           }
         }
@@ -10089,7 +10247,10 @@ const DATA = {
         }
         syncStarOrder();
         if (obj.cursors && typeof obj.cursors === 'object') {
-          state.cursors = Object.assign({}, state.cursors, obj.cursors);
+          for (const [key, value] of Object.entries(obj.cursors)) {
+            const word = canonicalWord(value);
+            if (word && key !== '__proto__') state.cursors[key] = word;
+          }
         }
         const impTarget = parseInt(obj.dailyTarget, 10);
         if (impTarget === 0 || (impTarget >= 10 && impTarget <= 200 && impTarget % 10 === 0)) {
@@ -10100,7 +10261,8 @@ const DATA = {
           if (obj.dailyLearned.words && typeof obj.dailyLearned.words === 'object') {
             for (const w of Object.keys(obj.dailyLearned.words)) {
               if (obj.dailyLearned.words[w]) {
-                const canon = DICT_CANONICAL.get(w.toLowerCase()) || w;
+              const canon = canonicalWord(w);
+              if (!canon) continue;
                 b.words[canon] = 1;
               }
             }
@@ -10110,10 +10272,13 @@ const DATA = {
           }
         }
         state.group = 'all';
-        state.learnBatch = null;
-        state.speedBatch = null;
-        state.reviewBatch = null;
-        state.starBatch = null;
+        if (obj.book === CURRENT_BOOK_KEY && obj.mode === APP_MODE) {
+          // Merge into an existing session without rolling back its active queue.
+          if (APP_MODE === 'learn') state.learnBatch = mergeBackupGroup(state.learnBatch, obj.learnBatch, 'learn');
+          else state.speedBatch = mergeBackupGroup(state.speedBatch, obj.speedBatch, 'speed');
+          state.reviewBatch = mergeBackupGroup(state.reviewBatch, obj.reviewBatch, 'review', staleReviews);
+          state.starBatch = mergeBackupGroup(state.starBatch, obj.starBatch, 'star');
+        }
         persist();
         buildGroupSelect();
         rebuildDeck(false);
@@ -10130,20 +10295,24 @@ const DATA = {
     }
 
     const lines = text.split(/[\r\n,;]+/).map(s => s.trim()).filter(Boolean);
+    const seen = new Set();
     let imported = 0;
     for (const line of lines) {
       const key = IS_PHRASE ? line.toLowerCase() : line.split(/\s+/)[0].toLowerCase();
       if (DICT_WORD_SET.has(key)) {
         const canon = DICT_CANONICAL.get(key);
+        if (seen.has(canon)) continue;
+        seen.add(canon);
+        if (!state.star[canon]) imported++;
         state.star[canon] = 1;
         delete state.known[canon];
-        imported++;
       }
     }
-    if (imported === 0) {
+    if (!seen.size) {
       alert('未识别到有效的词库' + ITEM_NAME + '，请检查粘贴内容是否为 JSON 迁移码或每行一个英文' + ITEM_NAME + '。');
       return;
     }
+    clearCardHistory();
     syncStarOrder();
     persist();
     buildGroupSelect();
@@ -10151,7 +10320,8 @@ const DATA = {
     render();
     document.getElementById('importCodeInput').value = '';
     modal.classList.remove('open');
-    showToast('已导入 ' + imported + ' ' + UNIT + '到「⭐ 生词本」');
+    showToast('已导入 ' + imported + ' ' + UNIT + '到「⭐ 生词本」' +
+      (lines.length > seen.size || seen.size > imported ? '（已去重，仅计新增）' : ''));
   }
 
   document.getElementById('exportFullBtn').addEventListener('click', () => {
@@ -10206,6 +10376,7 @@ const DATA = {
     const skipStar = document.getElementById('bulkSkipStarChk').checked;
     if (!confirm('确定将「' + MODE_LABEL + ' · ' + BOOK_TITLE + '」考频前 ' + count + ' ' + UNIT + '批量设为「已斩」吗？' + (skipStar ? '\n（已在生词本里的会自动跳过）' : ''))) {
       return;
+    clearCardHistory();
     }
     let marked = 0, skipped = 0;
     const snapshot = [];
@@ -10227,6 +10398,7 @@ const DATA = {
     render();
     modal.classList.remove('open');
     showToast('已补录 ' + marked + ' ' + UNIT + '为已斩' + (skipped ? '（跳过生词 ' + skipped + ' ' + UNIT + '）' : ''), () => {
+      clearCardHistory();
       for (const item of snapshot) {
         if (item.prevKnown) state.known[item.w] = 1; else delete state.known[item.w];
       }
@@ -10277,6 +10449,7 @@ const DATA = {
     const nextOtherObj = Object.assign({}, existingOtherObj, {
       _v: 3,
       _ts: nextPersistTs(),
+      _revision: writerId + '-' + (++writeNumber),
       mode: otherMode,
       ds: 'full',
       view: existingOtherObj.view || 'card',
@@ -10314,6 +10487,10 @@ const DATA = {
     modal.classList.remove('open');
     showToast('已将进度复制到「' + otherLabel + '」（已斩 ' + srcKnownCnt + ' ' + UNIT + '）', () => {
       try {
+        if (revisionOf(readJsonStorage(OTHER_MODE_KEY)) !== nextOtherObj._revision) {
+          showToast('目标模式已有新进度，已取消撤销');
+          return;
+        }
         if (prevOtherRaw === null) {
           localStorage.removeItem(OTHER_MODE_KEY);
           idbDelete(OTHER_MODE_KEY);
@@ -10465,6 +10642,7 @@ const DATA = {
   });
 
   function refreshOnForeground() {
+    syncModeProgress();
     if (pendingShadowPersisted) {
       pendingShadowPersisted = false;
       persist();
@@ -10492,6 +10670,7 @@ const DATA = {
     if (document.visibilityState === 'visible') refreshOnForeground();
   });
   window.addEventListener('storage', (e) => {
+    if (e.key === STORE_KEY) syncModeProgress();
     if (e.key === HOME_THEME_KEY || e.key === STORE_KEY) { applyTheme(); syncThemePillUI(); }
     if (e.key === AVATAR_KEY) renderAvatarUI();
     if (e.key === STAR_SHARED_KEY) {
@@ -10519,6 +10698,7 @@ const DATA = {
   });
 
   // Init: start on Cover Hub!
+  window.VocabUI?.bind(() => { applyTheme(); syncThemePillUI(); });
   applyTheme();
   renderAvatarUI();
   buildGroupSelect();

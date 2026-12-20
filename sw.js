@@ -1,145 +1,134 @@
-const CACHE_NAME = 'cet4-pwa-v38';
+const CACHE_NAME = 'cet4-pwa-v42';
 const BG_CACHE_NAME = 'cet4-bg-v1';
-// Keep install precache lightweight (~310 KB) so SW installs instantly on mobile.
-// Large book HTML files (words/phrases/cet6-words/cet6-phrases/kaoyan-words) are cached on-demand on first visit
-// and served cache-first thereafter for instant startup.
-const PRECACHE_URLS = [
-  './',
-  './index.html',
-  './manifest.json?v=38',
-  './icon-e-192.png',
-  './icon-e-512.png',
-  './bg/bg-01.jpg',
-  './avatar-ox.jpg',
-  './avatar-elephant.jpg',
-  './avatar-bird.jpg',
-  './avatar-dog.jpg',
-  './cover-words.jpg',
-  './cover-phrases.jpg',
-  './cover-cet6-words.jpg',
-  './cover-cet6-phrases.jpg',
-  './cover-kaoyan-words.jpg'
+const SCOPE = self.registration.scope;
+const BOOKS = new Map([
+  ['words.html', '四级高频单词'],
+  ['phrases.html', '四级高频词组'],
+  ['cet6-words.html', '六级高频单词'],
+  ['cet6-phrases.html', '六级高频词组'],
+  ['kaoyan-words.html', '考研大纲单词']
+]);
+const ASSETS = [
+  'manifest.json?v=38', 'icon-e-192.png', 'icon-e-512.png', 'bg/bg-01.jpg',
+  'avatar-ox.jpg', 'avatar-elephant.jpg', 'avatar-bird.jpg', 'avatar-dog.jpg',
+  'cover-words.jpg', 'cover-phrases.jpg', 'cover-cet6-words.jpg',
+  'cover-cet6-phrases.jpg', 'cover-kaoyan-words.jpg'
 ];
 
-self.addEventListener('install', (event) => {
-  event.waitUntil(
-    caches.open(CACHE_NAME)
-      .then((cache) => Promise.all(
-        PRECACHE_URLS.map((u) => fetch(new Request(u, { cache: 'reload' })).then((res) => {
-          if (res && res.ok) return cache.put(u, res);
-        }).catch(() => null))
-      ))
-      .then(() => self.skipWaiting())
-  );
+function bookName(url) {
+  if (!url.startsWith(SCOPE)) return null;
+  const name = url.slice(SCOPE.length).split(/[?#]/, 1)[0];
+  return BOOKS.has(name) ? name : null;
+}
+
+async function oldVersions() {
+  return (await caches.keys()).filter(key => /^cet4-pwa-v\d+$/.test(key) && key !== CACHE_NAME);
+}
+
+async function install() {
+  const cache = await caches.open(CACHE_NAME);
+  // The first navigation predates SW control. Include its actual URL so the HTTP
+  // cache can supply the response, even when the first book isn't words.html.
+  const books = new Map();
+  for (const client of await self.clients.matchAll({ type: 'window', includeUncontrolled: true })) {
+    const name = bookName(client.url);
+    if (name) books.set(name, client.url);
+  }
+  // Keep previously opened books available across updates. Do not download
+  // unopened books or duplicate a book for mode=learn, mode=speed and plan=1.
+  for (const key of await oldVersions()) {
+    const previous = await caches.open(key);
+    for (const request of await previous.keys()) {
+      const name = bookName(request.url);
+      if (name && !books.has(name)) books.set(name, request.url);
+    }
+  }
+  const updating = !!self.registration.active;
+  await Promise.all([
+    cache.addAll(['themes.css?v=41', 'themes.js?v=42'].map(path => new Request(path, { cache: 'no-cache' }))),
+    cache.add(new Request('index.html', { cache: 'no-cache' })),
+    ...Array.from(books, async ([name, url]) => {
+      const response = await fetch(url, { cache: updating ? 'no-cache' : 'default' });
+      if (response.status !== 200 || response.type !== 'basic') throw new Error(name);
+      await cache.put(name, response);
+    }),
+    ...ASSETS.map(path => cache.add(new Request(path, { cache: 'no-cache' })).catch(() => {}))
+  ]);
+  await self.skipWaiting();
+}
+
+self.addEventListener('install', event => event.waitUntil(install()));
+
+self.addEventListener('activate', event => {
+  event.waitUntil((async () => {
+    for (const key of await oldVersions()) {
+      const cache = await caches.open(key);
+      // GitHub Pages projects on the same origin share Cache Storage.
+      const requests = await cache.keys();
+      if (requests.every(req => req.url.startsWith(SCOPE))) await caches.delete(key);
+      else await Promise.all(requests.filter(req => req.url.startsWith(SCOPE)).map(req => cache.delete(req)));
+    }
+    await self.clients.claim();
+  })());
 });
 
-self.addEventListener('activate', (event) => {
-  event.waitUntil(
-    caches.keys()
-      .then((keys) => Promise.all(
-        keys.filter((k) => k.startsWith('cet4-') && k !== CACHE_NAME && k !== BG_CACHE_NAME).map((k) => caches.delete(k))
-      ))
-      .then(() => self.clients.claim())
-  );
-});
+async function wallpaper(req) {
+  const cache = await caches.open(BG_CACHE_NAME);
+  const hit = await cache.match(req, { ignoreSearch: true });
+  if (hit) return hit;
+  try {
+    const res = await fetch(req);
+    if (res.status === 200 && res.type === 'basic') {
+      await cache.put(req, res.clone()).catch(() => {});
+      return res;
+    }
+  } catch {}
+  const keys = (await cache.keys()).filter(key => key.url.startsWith(SCOPE));
+  if (keys.length) return cache.match(keys[Math.floor(Math.random() * keys.length)]);
+  return (await (await caches.open(CACHE_NAME)).match('bg/bg-01.jpg')) || new Response('Offline', { status: 503 });
+}
 
-self.addEventListener('fetch', (event) => {
+async function offlineBook(cache) {
+  // Returning index.html here would redirect straight back to the missing book.
+  const names = (await cache.keys()).map(req => bookName(req.url)).filter(Boolean);
+  const links = names.map(name => '<p><a href="./' + name + '">' + BOOKS.get(name) + '</a></p>').join('');
+  return new Response('<!doctype html><html lang="zh-CN"><meta charset="utf-8">' +
+    '<meta name="viewport" content="width=device-width,initial-scale=1"><title>就背单词</title>' +
+    '<p>这本词书尚未缓存，请联网后刷新。</p>' + (links ? '<p>已缓存的词书</p>' + links : '') + '</html>',
+    { status: 503, headers: { 'Content-Type': 'text/html; charset=utf-8' } });
+}
+
+self.addEventListener('fetch', event => {
   const req = event.request;
-  if (req.method !== 'GET') return;
-  const url = new URL(req.url);
-  if (url.origin !== self.location.origin) return;
-
-  // Manifest: network-first so app name & icon updates take effect immediately
-  if (url.pathname.endsWith('manifest.json')) {
-    event.respondWith(
-      caches.open(CACHE_NAME).then(async (cache) => {
-        try {
-          const networkRes = await fetch(new Request(req, { cache: 'no-cache' }));
-          if (networkRes && networkRes.status === 200 && networkRes.type === 'basic') {
-            cache.put(req, networkRes.clone());
-          }
-          return networkRes;
-        } catch {
-          const cached = await cache.match(req, { ignoreSearch: true });
-          return cached || new Response('{}', { status: 503 });
-        }
-      })
-    );
+  if (req.method !== 'GET' || !req.url.startsWith(SCOPE)) return;
+  const path = req.url.slice(SCOPE.length).split('?', 1)[0];
+  if (/^bg\/bg-\d+\.jpg$/i.test(path)) {
+    event.respondWith(wallpaper(req));
     return;
   }
 
-  const isHtml = req.mode === 'navigate' || url.pathname.endsWith('.html') || url.pathname.endsWith('/');
-
-  // HTML pages: cache-first with background revalidation (instant open once cached;
-  // new SW version bump automatically clears old CACHE_NAME and fetches fresh HTML)
-  if (isHtml) {
-    event.respondWith(
-      caches.open(CACHE_NAME).then(async (cache) => {
-        const cached = await cache.match(req, { ignoreSearch: true });
-        const fetchPromise = fetch(req).then((networkRes) => {
-          if (networkRes && networkRes.status === 200 && networkRes.type === 'basic') {
-            cache.put(req, networkRes.clone());
-          }
-          return networkRes;
-        }).catch(() => null);
-
-        if (cached) {
-          event.waitUntil(fetchPromise);
-          return cached;
-        }
-        const net = await fetchPromise;
-        if (net) return net;
-        return cache.match('./index.html') || new Response('Offline', { status: 503, statusText: 'Offline' });
-      })
-    );
-    return;
-  }
-
-  const isWallpaper = /\/bg\/bg-\d+\.jpg$/i.test(url.pathname);
-  if (isWallpaper) {
-    event.respondWith(
-      caches.open(BG_CACHE_NAME).then(async (bgCache) => {
-        const cached = await bgCache.match(req, { ignoreSearch: true });
-        if (cached) return cached;
-        try {
-          const networkRes = await fetch(req);
-          if (networkRes && networkRes.status === 200 && networkRes.type === 'basic') {
-            bgCache.put(req, networkRes.clone());
-          }
-          return networkRes;
-        } catch {
-          const keys = await bgCache.keys();
-          if (keys.length > 0) {
-            const fallback = await bgCache.match(keys[Math.floor(Math.random() * keys.length)]);
-            if (fallback) return fallback;
-          }
-          const coreCache = await caches.open(CACHE_NAME);
-          const defBg = await coreCache.match('./bg/bg-01.jpg');
-          if (defBg) return defBg;
-          return new Response('Offline', { status: 503, statusText: 'Offline' });
-        }
-      })
-    );
-    return;
-  }
-
-  event.respondWith(
-    caches.open(CACHE_NAME).then(async (cache) => {
-      const cached = await cache.match(req, { ignoreSearch: true });
-      const fetchPromise = fetch(req).then((networkRes) => {
-        if (networkRes && networkRes.status === 200 && networkRes.type === 'basic') {
-          cache.put(req, networkRes.clone());
-        }
-        return networkRes;
-      }).catch(() => null);
-
-      if (cached) {
-        event.waitUntil(fetchPromise);
-        return cached;
-      }
-      const net = await fetchPromise;
-      if (net) return net;
-      return new Response('Offline', { status: 503, statusText: 'Offline' });
-    })
-  );
+  const name = bookName(req.url);
+  const isManifest = path === 'manifest.json';
+  const key = name || (!path ? 'index.html' : req);
+  const opened = caches.open(CACHE_NAME);
+  const hit = opened.then(cache => cache.match(key, { ignoreSearch: true }));
+  // Keep the worker alive through the cache write, even for a cache hit.
+  const network = (isManifest ? fetch(req, { cache: 'no-cache' }) : fetch(req)).catch(() => null);
+  const refreshed = network.then(res => {
+    if (res && res.status === 200 && res.type === 'basic') {
+      const copy = res.clone();
+      return opened.then(cache => cache.put(key, copy));
+    }
+  });
+  event.waitUntil(refreshed.catch(() => {}));
+  event.respondWith((async () => {
+    const cached = await hit;
+    if (cached && !isManifest) return cached;
+    const res = await network;
+    if (res && res.ok) return res;
+    if (cached) return cached;
+    if (res) return res;
+    if (name) return offlineBook(await opened);
+    return new Response(isManifest ? '{}' : 'Offline', { status: 503 });
+  })());
 });
