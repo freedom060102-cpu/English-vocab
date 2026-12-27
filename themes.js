@@ -395,59 +395,32 @@ window.VocabUI = (() => {
   function listIcon(isCard) {
     return svg(isCard?'M8 5h13M8 12h13M8 19h13M3 5h.5M3 12h.5M3 19h.5':'M3 5h18v14H3zM7 9h10M7 13h6');
   }
-  // Mountain journal. A photo caption is a listening exercise, independent of the active book.
-  const vocabulary = [
-    'blossom n. 花朵', 'sanctuary n. 圣地，庇护所', 'gateway n. 入口', 'autumn n. 秋天',
-    'reflection n. 倒影，反思', 'tranquil adj. 宁静的', 'bamboo n. 竹子', 'shelter n. 遮蔽处',
-    'village n. 村庄', 'drizzle n. 毛毛雨', 'encounter n. 偶遇', 'coast n. 海岸',
-    'suspension n. 悬挂，暂停', 'journey n. 旅程', 'span n. 跨度', 'spectrum n. 光谱',
-    'canyon n. 峡谷', 'valley n. 山谷', 'monument n. 纪念碑', 'winding adj. 蜿蜒的',
-    'beacon n. 灯塔', 'glacier n. 冰川', 'avenue n. 林荫道', 'skyline n. 城市天际线',
-    'pavement n. 铺砌的路面', 'residence n. 住宅', 'glimmer n. 微光', 'shore n. 海滨',
-    'steep adj. 陡峭的', 'meadow n. 草地', 'serenity n. 宁静，安详', 'summit n. 山顶',
-    'island n. 岛屿', 'tide n. 潮汐', 'lush adj. 草木茂盛的', 'azure adj. 蔚蓝的',
-    'cliff n. 悬崖', 'crystal n. 水晶', 'ridge n. 山脊', 'arch n. 拱门',
-    'horizon n. 地平线', 'cove n. 小海湾', 'aurora n. 极光', 'radiance n. 光辉',
-    'galaxy n. 星系', 'infinite adj. 无边无际的', 'peak n. 山峰', 'bubble n. 气泡',
-    'intersection n. 十字路口', 'canal n. 运河', 'mist n. 薄雾', 'temple n. 寺庙',
-    'dawn n. 黎明', 'magnificent adj. 壮丽的', 'glow n. 柔和的光', 'twilight n. 暮色',
-    'pond n. 池塘', 'landmark n. 地标', 'literature n. 文学', 'idyllic adj. 田园诗般的',
-    'waterfall n. 瀑布', 'metropolis n. 大都市', 'liberty n. 自由', 'corner n. 街角',
-    'flow v. 流动', 'vibrant adj. 充满活力的', 'float v. 漂浮', 'snowfall n. 降雪',
-    'heritage n. 遗产', 'dusk n. 黄昏', 'terrace n. 梯田', 'bloom v. 开花',
-    'ascend v. 上升', 'garden n. 花园', 'mirror n. 镜子', 'stream n. 溪流',
-    'solitude n. 独处', 'wilderness n. 荒野', 'stairway n. 楼梯', 'lantern n. 灯笼',
-    'brook n. 小溪', 'slope n. 斜坡', 'petal n. 花瓣', 'spring n. 春天',
-    'sparkle v. 闪耀', 'crossing n. 道口', 'frame n. 窗框，边框', 'chapel n. 小教堂',
-    'breeze n. 微风', 'grace n. 优雅，风度', 'path n. 小径', 'majestic adj. 雄伟的'
-  ];
   const q = sel => document.querySelector(sel);
-  const logo = '<svg width="34" height="34" viewBox="0 0 36 36" fill="currentColor" aria-hidden="true"><path d="M2 10Q11 10 16.8 17V31Q10 25 2 25Z M34 10Q25 10 19.2 17V31Q26 25 34 25Z"/><circle cx="18" cy="8" r="5" fill="#ffca72"/></svg>';
+  const logo = '<img src="./sun-e-192.png" alt="" width="34" height="34">';
   const pin = svg('M19.5 10c0 5.6-7.5 12-7.5 12S4.5 15.6 4.5 10a7.5 7.5 0 1 1 15 0Zm-5 0a2.5 2.5 0 1 1-5 0 2.5 2.5 0 1 1 5 0Z',16);
-  const flame = '<svg width="23" height="26" viewBox="0 0 24 28" fill="none" aria-hidden="true"><path fill="#e6743c" d="M10 1c1 6-7 9-7 16a9 9 0 0 0 18 0c0-4-2-7-4-8 0 2-1 4-2 4 2-4 0-10-5-12Z"/><path fill="#ffcf78" d="M12 14c0 3-4 4-4 8a4 4 0 0 0 8 0c0-3-1-5-4-8Z"/></svg>';
   const chevron = svg('m9 5 7 7-7 7',18);
   const tick = svg('m5 12 4 4L19 6',18);
-  const cycle = svg('M20 5v5h-5M4 19v-5h5M4.5 9a8 8 0 0 1 14.9-1l.6 2m-16 4 .6 2a8 8 0 0 0 14.9-1',19);
   const page = q('.cover-inner'), bottom = q('.cover-bottom-area');
   const landscape = document.createElement('section');
   landscape.className = 'journey landscape';
   landscape.innerHTML = '<header class="journey-mast"><div>'+logo+'就背单词</div></header>'+
+    '<div class="checkin-slot"></div>'+
     '<div class="scene-caption" aria-live="polite"><div><span lang="en" id="landWord"></span>'+
     '<button id="landSpeak" type="button" aria-label="朗读风景词">'+speaker+'</button></div><div id="landMeaning"></div></div>'+
-    '<div class="scene-footer"><span>'+pin+'</span><button type="button" id="landNext" aria-label="换张壁纸" title="换张壁纸">'+cycle+'</button></div>';
+    '<div class="scene-footer"><span>'+pin+'</span>'+
+    '<button type="button" id="landSwap" title="在这张图里换个词">'+svg('M3.5 7h16l-4-4m5 14h-16l4 4',18)+'换词</button>'+
+    '<button type="button" id="landNext" aria-label="换张壁纸" title="换张壁纸">'+svg('M5 4h14a2 2 0 0 1 2 2v12a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2V6a2 2 0 0 1 2-2z M3 17l5-5 3 3 5-6 5 6 M10 8a1 1 0 1 1-2 0 1 1 0 0 1 2 0',18)+'换图</button></div>';
   page.prepend(landscape);
   const journal = document.createElement('section');
   journal.className = 'journey journal';
-  journal.innerHTML = '<div class="week-head"><div>'+flame+'连续签到 <strong id="signedDays"></strong> 天</div>'+
-    '<span id="signedToday">'+tick+'已签到</span></div><div id="weekDates" aria-label="本周签到"></div>'+
-    '<div class="book-line"><button id="activeBook" type="button">'+chevron+'</button><button id="changeMode" type="button">'+
+  journal.innerHTML = '<div class="book-line"><button id="activeBook" type="button">'+chevron+'</button><button id="changeMode" type="button">'+
     svg('M4 8h16l-4-4M20 16H4l4 4',15)+'</button></div>'+
     '<div class="book-progress"><span id="learnedTotal"></span><span id="learnedToday"></span></div>'+
     '<div class="book-track"><div id="bookFill"></div></div>';
   bottom.prepend(journal);
   const slots = [
-    [scene,landscape], [byId('coverSearchBtn'), q('.journey-mast')], [byId('coverAvatarBtn'),q('.journey-mast')],
-    [byId('coverPeriodLabel'),q('.scene-footer span')], [card,q('.week-head')],
+    [scene,landscape], [card,q('.checkin-slot')], [byId('coverAvatarBtn'),q('.journey-mast')], [byId('coverSearchBtn'),q('.journey-mast')],
+    [byId('coverPeriodLabel'),q('.scene-footer span')],
     [q('.cover-book-title'),byId('activeBook'),true], [byId('coverModeLabel'),byId('changeMode'),true]
   ].map(([el,to,first])=>{
     const anchor = document.createComment('slot');
@@ -464,19 +437,66 @@ window.VocabUI = (() => {
       else if (first) to.prepend(el);
       else to.append(el);
     }
+    if (active && currentPhoto >= 0) showScene(currentPhoto);
   }
   byId('landNext').onclick = () => actions?.shuffle();
   byId('landSpeak').onclick = e => actions?.listen(byId('landWord').textContent,e.currentTarget);
   byId('activeBook').onclick = byId('changeMode').onclick = () => byId('coverBookBtn').click();
-  function showScene(i) {
-    const caption = vocabulary[i] || '';
-    const split = caption.indexOf(' ');
-    byId('landWord').textContent = caption.slice(0,split);
-    byId('landMeaning').textContent = caption.slice(split+1);
-    byId('landSpeak').setAttribute('aria-label','朗读 '+byId('landWord').textContent);
-    byId('landSpeak').disabled = !caption;
-    landscape.dataset.length = split > 9 ? 'long' : 'normal';
+  // The actual image can be an offline substitute. Its number owns the rotation.
+  const caption = q('.scene-caption'), word = byId('landWord'), speak = byId('landSpeak');
+  const nextWord = byId('landSwap'), records = new Map();
+  let currentPhoto = -1;
+  function fitWord() {
+    if (!caption.clientWidth) return;
+    word.style.fontSize = '';
+    const room = caption.clientWidth - speak.offsetWidth - parseFloat(getComputedStyle(speak).marginLeft) - 5;
+    for (let pass=0; pass<3 && room > 0 && word.offsetWidth > room; pass++) {
+      word.style.fontSize = Math.floor(parseFloat(word.style.fontSize || getComputedStyle(word).fontSize) * room / word.offsetWidth) + 'px';
+    }
+    // Leave a full touch gap around pronunciation, including the enlarged hit area.
+    const freeRight = caption.getBoundingClientRect().right - speak.getBoundingClientRect().right;
+    landscape.classList.toggle('room-for-word', freeRight < (card.offsetWidth || 92) + 18);
   }
+  new ResizeObserver(fitWord).observe(landscape);
+  document.fonts.ready.then(fitWord);
+
+  function showScene(i) {
+    currentPhoto = i;
+    if (!wideLayout) return;
+    const pool = window.SceneWords?.[i];
+    if (!pool?.length) {
+      caption.hidden = nextWord.hidden = true;
+      return;
+    }
+    caption.hidden = nextWord.hidden = false;
+    const key = 'vocab_scene_v1_' + i;
+    let state;
+    try { state = JSON.parse(localStorage.getItem(key)); } catch { state = records.get(i); }
+    const valid = n => Number.isInteger(n) && n >= 0 && n < pool.length;
+    let queue = state?.remaining;
+    if (!Array.isArray(queue) || !queue.length || !queue.every(valid) ||
+        queue.includes(state.last) || new Set(queue).size !== queue.length) {
+      queue = shuffle(pool.map((_,j)=>j), state?.last);
+    }
+    const index = queue.shift();
+    const entry = pool[index];
+    const split = entry.indexOf(' ');
+    word.textContent = entry.slice(0,split);
+    byId('landMeaning').textContent = entry.slice(split+1);
+    speak.setAttribute('aria-label','朗读 '+word.textContent);
+    landscape.dataset.length = split > 9 ? 'long' : 'normal';
+    fitWord();
+    const next = {last:index, remaining:queue};
+    records.set(i,next);
+    try { localStorage.setItem(key,JSON.stringify(next)); } catch {}
+  }
+  nextWord.onclick = () => {
+    if (currentPhoto < 0) return;
+    showScene(currentPhoto);
+    pulse(caption,[{opacity:.65,transform:'translateY(3px)'},{opacity:1,transform:'none'}],180);
+  };
+
+
   const learnText = q('#coverLearnBtn .cover-action-en span');
   const reviewText = q('#coverReviewBtn .cover-action-en span');
   const addLine = id => {
@@ -486,22 +506,7 @@ window.VocabUI = (() => {
     return line;
   };
   const learnNote = addLine('coverLearnBtn'), reviewNote = addLine('coverReviewBtn');
-  function summary({today,checked,streak,dates,total,knownCnt,todayDone,todayGoal,todayLeft,dueCnt,unit}) {
-    byId('signedDays').textContent = streak;
-    byId('signedToday').hidden = !checked;
-    const d = new Date(today+'T12:00:00');
-    d.setDate(d.getDate()-(d.getDay()+6)%7);
-    const cells = [];
-    for (const day of '一二三四五六日') {
-      const key = [d.getFullYear(), String(d.getMonth()+1).padStart(2,'0'),String(d.getDate()).padStart(2,'0')].join('-');
-      const cell = document.createElement('span');
-      cell.className = (dates[key] ? 'signed ' : '')+(today===key ? 'today' : '');
-      cell.setAttribute('aria-label',key+(today===key?' 今天':'')+(dates[key]?' 已签到':''));
-      cell.innerHTML = '<small>周'+day+'</small><b>'+(dates[key] ? tick : d.getDate())+'</b>';
-      cells.push(cell);
-      d.setDate(d.getDate()+1);
-    }
-    byId('weekDates').replaceChildren(...cells);
+  function summary({total,knownCnt,todayDone,todayGoal,todayLeft,dueCnt,unit}) {
     byId('learnedTotal').textContent = '已学 '+knownCnt+' / '+total+' '+unit;
     byId('learnedToday').textContent = '今日新学 '+todayDone+(todayGoal ? ' / '+todayGoal : '')+' '+unit;
     byId('bookFill').style.width = (knownCnt / total * 100)+'%';

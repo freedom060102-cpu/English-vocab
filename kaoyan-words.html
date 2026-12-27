@@ -2606,15 +2606,6 @@
     font-weight: 500;
     letter-spacing: 0.4px;
   }
-  .checkin-streak {
-    font-size: 11px;
-    color: #fbbf24;
-    font-weight: 700;
-    background: rgba(251, 191, 36, 0.16);
-    padding: 2px 9px;
-    border-radius: 999px;
-    margin-top: 2px;
-  }
 
   .cover-bottom-area {
     display: flex;
@@ -3654,7 +3645,7 @@
   }
   .list-load-more:active { transform: scale(0.98); }
 </style>
-<link rel="stylesheet" href="./themes.css?v=45">
+<link rel="stylesheet" href="./themes.css?v=50">
 <link rel="stylesheet" href="./study45.css?v=45">
 </head>
 <body>
@@ -3696,7 +3687,6 @@
         </svg>
         <div class="checkin-label" id="checkinLabel">签到</div>
         <div class="checkin-date" id="checkinDate">--/-- ---.</div>
-        <div class="checkin-streak" id="checkinStreak" style="display:none"></div>
       </button>
     </div>
 
@@ -4139,7 +4129,7 @@
         <div class="stats-card-head">
           <div class="stats-card-title">签到日历</div>
           <button class="stats-streak-btn" id="statsStreakToggleBtn" type="button" aria-expanded="false">
-            <span>连续签到<span id="statsStreakNum">0</span>天</span>
+            <span>连续签到 <span id="statsStreakNum">0</span> 天</span>
             <svg class="stats-streak-arrow" viewBox="0 0 16 16" width="14" height="14" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
               <path d="M6 3.5L10.5 8 6 12.5"></path>
             </svg>
@@ -4184,7 +4174,7 @@
       <input type="checkbox" class="toggle-chk" aria-label="自动播放单词发音" id="autoSpeakChk">
     </div>
     <div class="setting-row">
-      <span>直接显示释义（学习模式新学除外）</span>
+      <span>直接显示释义（四轮新学和复习除外）</span>
       <input type="checkbox" class="toggle-chk" aria-label="默认展开详情" id="alwaysShowChk">
     </div>
     <div class="setting-row">
@@ -4204,7 +4194,7 @@
         <button class="pill-btn" id="importFileBtn" style="padding:8px;">选择文件导入</button>
       </div>
       <input type="file" id="importFileInput" accept=".json,.txt,application/json,text/plain" style="display:none">
-      <div class="small-note">提示：支持导入 <b>.json 完整备份</b>（恢复已斩+复习计划+生词本），也兼容旧版迁移码与 <b>生词本 .txt</b>。已斩与复习计划仅作用于当前模式，生词本在本词书的学习/速刷模式间共用。</div>
+      <div class="small-note">提示：声音和显示选项沿用本机设置。支持导入 <b>.json 完整备份</b>（恢复已斩+复习计划+生词本），也兼容旧版迁移码与 <b>生词本 .txt</b>。已斩与复习计划仅作用于当前模式，生词本在本词书的学习/速刷模式间共用。</div>
     </div>
 
     <h4>快速补录旧进度（按考频前 N 词批量设为已斩）</h4>
@@ -4269,7 +4259,7 @@
         <button class="book-mode-btn" data-mode="speed" type="button">速刷模式</button>
       </div>
       <div class="book-mode-hint">
-        <span id="bookModeHintText">每组 10 个，先看英文，再回想英文</span>
+        <span id="bookModeHintText">四轮学习，每学完 10 个单词查看小结</span>
         <span class="book-mode-iso">两种模式分别保存进度</span>
       </div>
     </section>
@@ -4345,8 +4335,10 @@
     <div class="small-note" style="text-align:center;margin-top:8px;">支持 JPG / PNG / WebP，导入后自动居中裁剪为圆形并保存在本地</div>
   </div>
 </div>
-<script src="./themes.js?v=45"></script>
-<script src="./study45.js?v=45"></script>
+<script src="./scenes.js?v=47"></script>
+<script src="./themes.js?v=49"></script>
+<script src="./study45.js?v=50.1"></script>
+<script src="./lookup.js?v=50"></script>
 <script>
 const IS_PHRASE = false;
 const SINGLE_DATASET = true;
@@ -4483,6 +4475,13 @@ const DATA = {
     }
   });
 
+  // A cached page and its script can briefly come from different releases.
+  function readSchedules(raw, strict = false) {
+    if (window.VocabStudy45?.reviewRecords) return window.VocabStudy45.reviewRecords(raw, strict);
+    if (strict) throw Error('请先刷新页面以完成更新');
+    return raw && typeof raw === 'object' && !Array.isArray(raw) ? raw : {};
+  }
+
   // Load state with one-time inheritance from legacy v1 key; afterwards 100% isolated per mode
   let saved = {};
   let inheritedFromLegacy = false;
@@ -4499,6 +4498,7 @@ const DATA = {
     }
   } catch {}
 
+  if (!saved || typeof saved !== 'object' || Array.isArray(saved)) saved = {};
   function loadSharedCheckins(seedObj) {
     const merged = {};
     const mergeFrom = (obj) => {
@@ -4856,7 +4856,7 @@ const DATA = {
     star: sharedStarInit.star,
     starOrder: sharedStarInit.starOrder,
     cursors: initCursors,
-    srs: (saved.srs && typeof saved.srs === 'object') ? JSON.parse(JSON.stringify(saved.srs)) : {},
+    srs: readSchedules(saved.srs),
     checkins: loadSharedCheckins(saved.checkins),
     learnBatch: (saved.learnBatch && typeof saved.learnBatch === 'object') ? JSON.parse(JSON.stringify(saved.learnBatch)) : null,
     speedBatch: (saved.speedBatch && typeof saved.speedBatch === 'object') ? JSON.parse(JSON.stringify(saved.speedBatch)) : null,
@@ -4895,7 +4895,7 @@ const DATA = {
       lastPersistTs = Math.max(lastPersistTs, localInitTs);
       clearCardHistory();
       state.known = incoming.known || {};
-      state.srs = incoming.srs || {};
+      state.srs = readSchedules(incoming.srs);
       state.cursors = incoming.cursors || {};
       state.learnBatch = incoming.learnBatch || null;
       state.study45 = incoming.study45 || null;
@@ -4920,7 +4920,9 @@ const DATA = {
     }
   }
 
+  let previewingBackup = false;
   function persist(opts) {
+    if (previewingBackup) return;
     const isBootInit = !!(opts && opts.isBootInit);
     if (receivingProgress) return;
     if (!isBootInit && revisionOf(readJsonStorage(STORE_KEY)) !== modeRevision) {
@@ -4994,7 +4996,7 @@ const DATA = {
             state.known = (obj.known && typeof obj.known === 'object') ? Object.assign({}, obj.known) : {};
             flow?.reset();
             state.study45 = obj.study45 || null;
-            state.srs = (obj.srs && typeof obj.srs === 'object') ? JSON.parse(JSON.stringify(obj.srs)) : {};
+            state.srs = readSchedules(obj.srs);
             state.dailyLearned = (obj.dailyLearned && typeof obj.dailyLearned === 'object' && obj.dailyLearned.date === getTodayStr())
               ? {
                   date: obj.dailyLearned.date,
@@ -5705,30 +5707,14 @@ const DATA = {
     dotEl.classList.toggle('speed', APP_MODE === 'speed');
     document.getElementById('coverModeLabel').textContent = MODE_LABEL;
 
-    // Check-in card: show ONLY when today has not been checked in yet
     const today = getTodayStr();
     state.checkins = loadSharedCheckins(state.checkins);
     const checked = !!state.checkins[today];
-    const streak = calcCheckinStreak();
     const checkinBtn = document.getElementById('checkinCardBtn');
-    if (checkinBtn) {
-      checkinBtn.classList.remove('vanishing');
-      checkinBtn.classList.toggle('checked', checked);
-      if (checked) {
-        checkinBtn.style.display = 'none';
-      } else {
-        checkinBtn.style.display = '';
-        document.getElementById('checkinLabel').textContent = '签到';
-        document.getElementById('checkinDate').textContent = formatCoverDate();
-        const streakEl = document.getElementById('checkinStreak');
-        if (streak > 0) {
-          streakEl.textContent = '已连续打卡 ' + streak + ' 天';
-          streakEl.style.display = 'inline-block';
-        } else {
-          streakEl.style.display = 'none';
-        }
-      }
-    }
+    checkinBtn.classList.remove('vanishing');
+    checkinBtn.classList.toggle('checked', checked);
+    checkinBtn.disabled = checked;
+    document.getElementById('checkinDate').textContent = formatCoverDate();
 
     // Counts
     const total = DATA.full.length;
@@ -5747,12 +5733,13 @@ const DATA = {
     document.getElementById('coverLearnNum').textContent = todayGoal > 0 ? todayLeft : remainLearn;
     document.getElementById('coverReviewNum').textContent = dueCnt;
     window.VocabUI?.summary?.({
-      today, checked, streak, dates:state.checkins, total, knownCnt, todayDone,
+      total, knownCnt, todayDone,
       todayGoal, todayLeft, dueCnt, unit:UNIT
     });
   }
 
   function showCover() {
+    lookup.dismiss();
     flow?.reset();
     flow?.hide();
     if (typeof flushPendingDetailDecision === 'function') flushPendingDetailDecision(true);
@@ -6752,6 +6739,7 @@ const DATA = {
   }
 
   function renderCard() {
+    lookup.dismiss();
     if (flow?.active()) return flow.draw();
     flow?.hide();
     const recallEl = document.getElementById('recallView');
@@ -6926,7 +6914,7 @@ const DATA = {
       if (state.star[word]) badgeHtml += '<span class="status-dot star">生词</span>';
       if (isReviewActive() && state.srs[word]) {
         const r = state.srs[word];
-        badgeHtml += '<span class="srs-meta-pill">已复 ' + (r.reps || 0) + ' 次</span>';
+        badgeHtml += '<span class="srs-meta-pill">已复 ' + esc(String(r.reps || 0)) + ' 次</span>';
       }
       document.getElementById('cardStatusBadge').innerHTML = badgeHtml;
       document.getElementById('cardFreq').textContent = freqText;
@@ -7142,7 +7130,7 @@ const DATA = {
     return true;
   }
 
-  function persistPendingShadowOnHide() {
+  function persistPendingShadowOnHide(readPreview) {
     if (!hasPendingDetailDecision()) return;
     const snap = {
       known: JSON.parse(JSON.stringify(state.known)),
@@ -7163,15 +7151,19 @@ const DATA = {
       reviewSessionFuzzy: Object.assign({}, reviewSessionFuzzy),
       speedSessionFailed: Object.assign({}, speedSessionFailed),
       speedSessionFuzzy: Object.assign({}, speedSessionFuzzy),
-      lLen: learnHistoryStack.length,
-      sLen: singleBatchHistoryStack.length,
-      rLen: reviewHistoryStack.length,
-      hLen: historyStack.length
+      pendingShadowPersisted, starredManuallyOnCard,
+      learnHistory: learnHistoryStack.slice(), singleHistory: singleBatchHistoryStack.slice(),
+      reviewHistory: reviewHistoryStack.slice(), history: historyStack.slice()
     };
     try {
+      previewingBackup = typeof readPreview === 'function';
       flushPendingDetailDecision(true);
+      if (previewingBackup) return readPreview();
       pendingShadowPersisted = true;
     } finally {
+      if (previewingBackup) pendingShadowPersisted = snap.pendingShadowPersisted;
+      previewingBackup = false;
+      starredManuallyOnCard = snap.starredManuallyOnCard;
       state.known = snap.known;
       state.srs = snap.srs;
       state.dailyLearned = snap.dailyLearned;
@@ -7190,10 +7182,10 @@ const DATA = {
       reviewSessionFuzzy = snap.reviewSessionFuzzy;
       speedSessionFailed = snap.speedSessionFailed;
       speedSessionFuzzy = snap.speedSessionFuzzy;
-      learnHistoryStack.length = snap.lLen;
-      singleBatchHistoryStack.length = snap.sLen;
-      reviewHistoryStack.length = snap.rLen;
-      historyStack.length = snap.hLen;
+      learnHistoryStack = snap.learnHistory;
+      singleBatchHistoryStack = snap.singleHistory;
+      reviewHistoryStack = snap.reviewHistory;
+      historyStack = snap.history;
       updateCountsOnly();
     }
   }
@@ -8377,6 +8369,7 @@ const DATA = {
   }
 
   function openBookSearch() {
+    if (lookup.blocked()) return;
     searchState.open = true;
     searchState.mode = 'list';
     searchState.currentEntry = null;
@@ -8417,6 +8410,7 @@ const DATA = {
       } else {
         const prevPhase = state.phase;
         const prevIntent = state.detailIntent;
+        const prevPending = pendingSnapshot;
         const curE = getCurrentCardEntry();
         const curWord = curE ? DICT[curE.item[0]][0] : null;
         rebuildDeck(true);
@@ -8426,6 +8420,7 @@ const DATA = {
         if (stillSame) {
           state.phase = prevPhase;
           state.detailIntent = prevIntent;
+          if (prevPending?.word === curWord) pendingSnapshot = prevPending;
         }
         render();
       }
@@ -9052,7 +9047,8 @@ const DATA = {
       state.checkins[today] = 1;
       syncSharedCheckins(state.checkins);
       persist();
-      showToast('签到成功，已连续打卡 ' + calcCheckinStreak() + ' 天');
+      showToast('签到成功');
+      checkinBtn.disabled = true;
       checkinBtn.classList.add('vanishing');
       setTimeout(() => {
         renderCover();
@@ -9279,7 +9275,7 @@ const DATA = {
       b.setAttribute('aria-pressed', b.dataset.mode === APP_MODE);
     });
     document.getElementById('bookModeHintText').textContent = APP_MODE === 'learn'
-      ? '每组 10 个，先英译中，再中译英'
+      ? '看词选义、例句回忆、听音选义、独立回忆。每学完 10 个单词查看小结。'
       : '每组 10 个，组末再练错词';
     document.getElementById('planModeFooterLabel').textContent =
       state.dailyTarget > 0 ? ('每日新学' + state.dailyTarget + UNIT) : '自由学习';
@@ -9636,8 +9632,11 @@ const DATA = {
   document.getElementById('sdToggleKnownBtn').addEventListener('click', () => {
     if (!searchState.currentEntry) return;
     const word = DICT[searchState.currentEntry.wid][0];
+    // An edit to a different word must not discard the current provisional grade.
+    const keep = hasPendingDetailDecision() && pendingSnapshot?.word !== word ? pendingSnapshot : null;
     clearCardHistory();
-    if (currentScreen === 'study') resetCardPhase();
+    if (keep) pendingSnapshot = keep;
+    else if (currentScreen === 'study') resetCardPhase();
     if (state.known[word]) {
       delete state.known[word];
       showToast('已移出「已斩」');
@@ -9743,6 +9742,18 @@ const DATA = {
 
   // Swipe gestures on study stage
   let swipe = null;
+  const lookup = window.bindPullSearch({
+    open: openBookSearch,
+    cancelHorizontal: () => { swipe = null; },
+    page() {
+      if (currentScreen === 'cover') return {kind:'home'};
+      if (currentScreen !== 'study' || state.view !== 'card') return null;
+      const entry = getCurrentCardEntry();
+      if (!entry) return null; // No question on summaries or empty decks.
+      const answered = state.phase === 'detail' && state.detailIntent && state.detailIntent !== 'peek';
+      return {kind:answered ? 'detail' : 'pending', entry};
+    }
+  });
   const stageEl = document.getElementById('cardView');
   stageEl.addEventListener('touchstart', e => {
     const t = e.touches[0];
@@ -9868,7 +9879,7 @@ const DATA = {
     if (streakEl) streakEl.textContent = String(calcCheckinStreak());
 
     if (weekEl) {
-      const dows = ['MON', 'TUE', 'WED', 'THU', 'FRI', 'SAT', 'SUN'];
+      const dows = ['周一', '周二', '周三', '周四', '周五', '周六', '周日'];
       const now = new Date();
       const offsetToMon = (now.getDay() + 6) % 7;
       const todayStr = getTodayStr();
@@ -10115,6 +10126,11 @@ const DATA = {
 
   // v4 adds book identity and resumable groups. Legacy progress remains importable.
   function buildBackupPayload() {
+    if (hasPendingDetailDecision()) return persistPendingShadowOnHide(serializeBackup);
+    return serializeBackup();
+  }
+
+  function serializeBackup() {
     syncStarOrder();
     return JSON.stringify({
       version: 4,
@@ -10233,6 +10249,13 @@ const DATA = {
           alert('备份中没有当前词书的词，请检查选择的词书。');
           return;
         }
+        // Validate the full schedule before touching live progress or undo history.
+        try {
+          if (obj.srs) obj.srs = readSchedules(obj.srs, true);
+        } catch (error) {
+          alert('无法导入备份：' + error.message + '。原有进度已保留。');
+          return;
+        }
         clearCardHistory();
         const staleReviews = new Set();
         const updatedReviews = new Set();
@@ -10287,7 +10310,11 @@ const DATA = {
           }
         }
         if (obj.checkins && typeof obj.checkins === 'object') {
-          state.checkins = Object.assign({}, state.checkins, obj.checkins);
+          for (const [day, yes] of Object.entries(obj.checkins)) {
+            if (!yes || !/^\d{4}-\d{2}-\d{2}$/.test(day)) continue;
+            const date = new Date(day + 'T00:00:00Z');
+            if (Number.isFinite(date.getTime()) && date.toISOString().slice(0, 10) === day) state.checkins[day] = 1;
+          }
           syncSharedCheckins(state.checkins);
         }
         syncStarOrder();
@@ -10358,7 +10385,10 @@ const DATA = {
         const canon = DICT_CANONICAL.get(key);
         if (seen.has(canon)) continue;
         seen.add(canon);
-        if (!state.star[canon]) imported++;
+        if (!state.star[canon]) {
+          imported++;
+          state.starOrder.push(canon);
+        }
         state.star[canon] = 1;
       }
     }
@@ -10379,9 +10409,10 @@ const DATA = {
   }
 
   document.getElementById('exportFullBtn').addEventListener('click', () => {
-    const kCnt = Object.keys(state.known).length;
+    const payload = buildBackupPayload();
+    const kCnt = Object.keys(JSON.parse(payload).known).length;
     const sCnt = Object.keys(state.star).length;
-    const blob = new Blob([buildBackupPayload()], { type: 'application/json;charset=utf-8' });
+    const blob = new Blob([payload], { type: 'application/json;charset=utf-8' });
     const a = document.createElement('a');
     a.href = URL.createObjectURL(blob);
     a.download = '考研大纲词进度备份_' + MODE_LABEL + '_已斩' + kCnt + '_生词' + sCnt + '.json';
@@ -10401,7 +10432,7 @@ const DATA = {
     ta.value = payload;
     ta.focus();
     ta.select();
-    try { document.execCommand('copy'); showToast('已复制进度迁移码'); }
+    try { if (!document.execCommand('copy')) throw Error(); showToast('已复制进度迁移码'); }
     catch { alert('已将迁移码填入下方输入框，请手动全选复制！'); }
   });
   document.getElementById('importCodeBtn').addEventListener('click', () => {
@@ -10448,7 +10479,9 @@ const DATA = {
       return;
     }
     clearCardHistory();
-    const before = JSON.parse(JSON.stringify({learnBatch:state.learnBatch, speedBatch:state.speedBatch}));
+    const before = JSON.parse(JSON.stringify({
+      learnBatch:state.learnBatch, speedBatch:state.speedBatch, study45:state.study45
+    }));
     // Existing group validation skips newly known items without losing other answers.
     persist();
     buildGroupSelect();
@@ -10468,6 +10501,7 @@ const DATA = {
       }
       state.learnBatch = before.learnBatch;
       state.speedBatch = before.speedBatch;
+      state.study45 = before.study45;
       persist();
       buildGroupSelect();
       rebuildDeck(false);
@@ -10477,25 +10511,38 @@ const DATA = {
   });
 
   // Copy current mode progress (known + SRS + today's learned bucket) to the other mode with confirmation & undo
-  document.getElementById('copyToOtherModeBtn').addEventListener('click', () => {
+  const copyModeButton = document.getElementById('copyToOtherModeBtn');
+  copyModeButton.addEventListener('click', async () => {
+    if (copyModeButton.disabled) return;
+    copyModeButton.disabled = true;
+    try { await copyToOtherMode(); }
+    catch (err) { alert('未能复制进度，原进度已保留。请先导出备份。'); }
+    finally { copyModeButton.disabled = false; }
+  });
+
+  async function copyToOtherMode() {
     const otherMode = APP_MODE === 'learn' ? 'speed' : 'learn';
     const otherLabel = otherMode === 'learn' ? '学习模式' : '速刷模式';
-    let prevOtherRaw = null;
-    try { prevOtherRaw = localStorage.getItem(OTHER_MODE_KEY); } catch {}
-    let existingOtherObj = {};
-    try {
-      if (prevOtherRaw !== null) existingOtherObj = JSON.parse(prevOtherRaw || '{}') || {};
-      else existingOtherObj = readJsonStorage(LEGACY_KEY) || {};
-    } catch {}
+    // A quota failure can leave a newer, complete record only in IndexedDB.
+    // Choose that same record for the confirmation counts and the undo snapshot.
+    const mirrorRaw = await idbGet(OTHER_MODE_KEY);
+    const localRaw = localStorage.getItem(OTHER_MODE_KEY);
+    const local = localRaw === null ? null : JSON.parse(localRaw);
+    const mirror = mirrorRaw === null ? null : JSON.parse(mirrorRaw);
+    const useMirror = !!mirror && (!local || (mirror._ts || 0) > (local._ts || 0));
+    const prevOtherRaw = useMirror ? mirrorRaw : localRaw;
+    const existingOtherObj = (useMirror ? mirror : local) || readJsonStorage(LEGACY_KEY) || {};
+    if (Number.isSafeInteger(existingOtherObj._ts)) lastPersistTs = Math.max(lastPersistTs, existingOtherObj._ts);
+    const source = hasPendingDetailDecision() ? JSON.parse(buildBackupPayload()) : state;
 
     let srcKnownCnt = 0;
     let dstKnownCnt = 0;
     for (const [wid] of DATA.full) {
       const w = DICT[wid][0];
-      if (state.known[w]) srcKnownCnt++;
+      if (source.known[w]) srcKnownCnt++;
       if (existingOtherObj.known && existingOtherObj.known[w]) dstKnownCnt++;
     }
-    const srcSrsCnt = Object.keys(state.srs || {}).filter(w => WORD_TO_ENTRY.has(w) && state.srs[w]).length;
+    const srcSrsCnt = Object.keys(source.srs || {}).filter(w => WORD_TO_ENTRY.has(w) && source.srs[w]).length;
     const dstSrsCnt = Object.keys((existingOtherObj && existingOtherObj.srs) || {}).filter(w => WORD_TO_ENTRY.has(w) && existingOtherObj.srs[w]).length;
 
     const msg =
@@ -10504,6 +10551,10 @@ const DATA = {
       '• 目标（' + otherLabel + '原有）：已斩 ' + dstKnownCnt + ' ' + UNIT + '，复习曲线 ' + dstSrsCnt + ' ' + UNIT + '\n\n' +
       '说明：将同步覆盖已斩记录、复习曲线(SRS)与今日已学计数，并重置目标模式未完成的半途小组；生词本与签到记录本身共用不受影响，覆盖后底部提示条支持一键撤销。';
     if (!confirm(msg)) return;
+    if (localStorage.getItem(OTHER_MODE_KEY) !== localRaw || revisionOf(readJsonStorage(STORE_KEY)) !== modeRevision) {
+      showToast('进度已变化，请核对后重新复制');
+      return;
+    }
 
     syncStarOrder();
     const nextCursors = {};
@@ -10526,46 +10577,60 @@ const DATA = {
       fastNext: false,
       shuffle: false,
       accent: '2',
-      known: Object.assign({}, state.known),
+      known: Object.assign({}, source.known),
       star: Object.assign({}, state.star),
       starOrder: (state.starOrder || []).slice(),
       cursors: nextCursors,
-      srs: JSON.parse(JSON.stringify(state.srs || {})),
+      srs: JSON.parse(JSON.stringify(source.srs || {})),
       checkins: Object.assign({}, state.checkins || {}),
+      study45: null,
       learnBatch: null,
       speedBatch: null,
       reviewBatch: null,
       dailyTarget: state.dailyTarget,
-      dailyLearned: JSON.parse(JSON.stringify(ensureDailyBucket()))
+      dailyLearned: JSON.parse(JSON.stringify(source === state ? ensureDailyBucket() : source.dailyLearned))
     });
 
     try {
       const nextOtherRaw = JSON.stringify(nextOtherObj);
       localStorage.setItem(OTHER_MODE_KEY, nextOtherRaw);
-      idbPut(OTHER_MODE_KEY, nextOtherRaw);
+      await idbPut(OTHER_MODE_KEY, nextOtherRaw);
     } catch (err) {
       alert('复制进度失败（本地存储受限）：' + (err && err.message ? err.message : err));
       return;
     }
 
     modal.classList.remove('open');
-    showToast('已将进度复制到「' + otherLabel + '」（已斩 ' + srcKnownCnt + ' ' + UNIT + '）', () => {
+    showToast('已将进度复制到「' + otherLabel + '」（已斩 ' + srcKnownCnt + ' ' + UNIT + '）', async () => {
       try {
-        if (revisionOf(readJsonStorage(OTHER_MODE_KEY)) !== nextOtherObj._revision) {
+        const latestMirror = JSON.parse((await idbGet(OTHER_MODE_KEY)) || 'null');
+        if (revisionOf(readJsonStorage(OTHER_MODE_KEY)) !== nextOtherObj._revision ||
+            (latestMirror && latestMirror._ts > nextOtherObj._ts)) {
           showToast('目标模式已有新进度，已取消撤销');
           return;
         }
         if (prevOtherRaw === null) {
           localStorage.removeItem(OTHER_MODE_KEY);
-          idbDelete(OTHER_MODE_KEY);
+          await idbDelete(OTHER_MODE_KEY);
         } else {
-          localStorage.setItem(OTHER_MODE_KEY, prevOtherRaw);
-          idbPut(OTHER_MODE_KEY, prevOtherRaw);
+          try {
+            localStorage.setItem(OTHER_MODE_KEY, prevOtherRaw);
+          } catch {
+            const restored = { ...existingOtherObj, _ts:nextPersistTs(), _revision:writerId + '-' + (++writeNumber) };
+            if (!await idbPut(OTHER_MODE_KEY, JSON.stringify(restored))) throw Error('storage');
+            showToast('已撤销，原有进度已恢复至备用存储，请导出备份');
+            return;
+          }
+          if (!await idbPut(OTHER_MODE_KEY, prevOtherRaw) && latestMirror) {
+            // A stale mirror must never override the restored local copy at next boot.
+            const restored = { ...existingOtherObj, _ts:nextPersistTs(), _revision:writerId + '-' + (++writeNumber) };
+            localStorage.setItem(OTHER_MODE_KEY, JSON.stringify(restored));
+          }
         }
         showToast('已撤销：已恢复「' + otherLabel + '」原有进度');
-      } catch {}
+      } catch { alert('撤销未完成，请保留当前页面并检查存储空间。'); }
     });
-  });
+  }
 
   // Reset ONLY affects current mode & current book!
   document.getElementById('resetBtn').addEventListener('click', () => {
@@ -10777,6 +10842,7 @@ const DATA = {
     }
     if (e.key === CHECKIN_SHARED_KEY) {
       state.checkins = loadSharedCheckins(state.checkins);
+      if (modal.classList.contains('open')) renderSettingsStats();
       if (currentScreen === 'cover') renderCover();
     }
     if (e.key === PLAN_TARGET_KEY) {

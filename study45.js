@@ -203,6 +203,50 @@ function planReview(old, turns, today, now=Date.now()) {
           changedAt:Math.max(count(now), count(old.changedAt ?? 0)+1)};
 }
 
+// Validate the schedule before merging. Accept decimal strings for compatibility.
+function reviewRecords(records, strict = false) {
+  const result = {};
+  const fieldName = {lastReview:'上次复习日期',nextReview:'下次复习日期',interval:'复习间隔',
+    ease:'难度系数',reps:'复习次数',lapses:'遗忘次数',knownStreak:'连续认识次数',
+    changedAt:'更新时间',mastered:'掌握标记',markedFamiliar:'熟词标记'};
+  if (!records || typeof records !== 'object' || Array.isArray(records)) return result;
+  for (const [word, source] of Object.entries(records)) {
+    if (word === '__proto__') continue;
+    const invalid = field => {
+      if (strict) throw Error('复习记录「' + word.slice(0,60) + '」的' + (fieldName[field] || field) + '无效');
+    };
+    if (!source || typeof source !== 'object' || Array.isArray(source)) {
+      invalid('格式');
+      continue;
+    }
+    const record = {};
+    for (const field of ['lastReview', 'nextReview']) {
+      const value = source[field];
+      if (value === undefined) continue;
+      if (value === null && field === 'nextReview') { record[field] = null; continue; }
+      try { ordinal(value); record[field] = value; } catch { invalid(field); }
+    }
+    for (const field of ['interval','ease','reps','lapses','knownStreak','changedAt']) {
+      const input = source[field];
+      if (input === undefined) continue;
+      const value = typeof input === 'string' && /^\d+(?:\.\d+)?$/.test(input.trim()) ? Number(input) : input;
+      const valid = field === 'ease' ? Number.isFinite(value) && value > 0 && value <= 10 :
+        Number.isSafeInteger(value) && value >= 0 && (field !== 'interval' || value <= 365000);
+      if (valid) record[field] = value;
+      else invalid(field);
+    }
+    for (const field of ['mastered','markedFamiliar']) {
+      const value = source[field];
+      if (value === undefined) continue;
+      if (typeof value === 'boolean' || value === 0 || value === 1) record[field] = !!value;
+      else invalid(field);
+    }
+    if (Object.keys(record).length) result[word] = record;
+    else invalid('内容');
+  }
+  return result;
+}
+
 // 词书页面提供 UI 与存储接口。这里的状态只写入该书的 learn 记录。
 function connect({state, DICT, EXP, WORD_TO_ENTRY:book, UNIT, IS_PHRASE, getTodayStr:today, addDaysStr,
   persist, getTodayLearnedCount:learned, getTodayGoalTotal:goal, recordLearnedToday, ensureDailyBucket,
@@ -252,8 +296,17 @@ function connect({state, DICT, EXP, WORD_TO_ENTRY:book, UNIT, IS_PHRASE, getToda
     const data=storage();
     if (data.review?.paths) for(const w of updated) delete data.review.paths[w];
     if (!isMap(incoming)) return;
-    if (!data.learn?.count && isMap(incoming.learn)) data.learn=clone(incoming.learn);
-    if (!data.review?.count && isMap(incoming.review)) {
+    const useCheckpoint = (key,label) => {
+      const local=data[key], next=incoming[key];
+      if (!isMap(next)) return false;
+      if (!local?.count) return true;
+      if (!Number.isSafeInteger(next.count) || next.count<=local.count || next.date!==today()) return false;
+      const queue=key==='learn' ? next.q : next.queue;
+      if (!Array.isArray(queue) || (key==='learn' && (queue.length!==4 || !queue.every(Array.isArray)))) return false;
+      return confirm(label+'有两个答题进度。使用备份中的进度吗？\n本机已答 '+local.count+' 题，备份已答 '+next.count+' 题。\n确定使用备份，取消保留本机答题进度。已斩和生词仍会合并。');
+    };
+    if (useCheckpoint('learn','新学')) data.learn=clone(incoming.learn);
+    if (useCheckpoint('review','复习')) {
       data.review=clone(incoming.review);
       if (data.review?.paths) for(const w of stale) delete data.review.paths[w];
     }
@@ -339,7 +392,8 @@ function connect({state, DICT, EXP, WORD_TO_ENTRY:book, UNIT, IS_PHRASE, getToda
   }
   function recordPace(data,s,completed,elapsed) {
     const word=completed.word;
-    const pace = data.pace ||= {};
+    if (!isMap(data.pace)) data.pace = {};
+    const pace = data.pace;
     const times=[s.firstTimes[word],elapsed];
     const medians = [], counts=[];
     for(const [i,k] of ['choice','recall'].entries()) {
@@ -395,7 +449,17 @@ function connect({state, DICT, EXP, WORD_TO_ENTRY:book, UNIT, IS_PHRASE, getToda
       if(result.completed) {
         const options=recordPace(data,s,result.completed,elapsed);
         state.known[w]=1; recordLearnedToday(w);
-        if(!state.srs[w]) state.srs[w]=planFirst(result.completed,today(),options);
+        const prior=state.srs[w];
+        // Relearning a manually unmarked word must not leave a past mastery flag
+        // or a distant due date in force after a mistake. Keep an earlier due review.
+        const needsRetry=result.completed.retryTomorrow &&
+          (!prior?.nextReview || prior.nextReview>addDaysStr(today(),1));
+        if(!prior || prior.mastered || prior.markedFamiliar || needsRetry) {
+          const next=planFirst(result.completed,today(),options);
+          next.lapses+=prior?.lapses || 0;
+          next.changedAt=Math.max(next.changedAt,(prior?.changedAt || 0)+1);
+          state.srs[w]=next;
+        }
         finished=true;
       }
       data.learn=result.next;
@@ -533,7 +597,7 @@ function connect({state, DICT, EXP, WORD_TO_ENTRY:book, UNIT, IS_PHRASE, getToda
     const up=upcoming();
     const info=isR ? (up?'下次复习 · '+up.date+' · '+up.count+' '+UNIT:'暂无到期安排') :
       !more?'这本词书已全部学完':cap?'今天的计划已完成':goal()?'今天还剩 '+Math.max(0,goal()-learned())+' '+UNIT:'自由学习';
-    pane.innerHTML='<div class="f-summary"><h2>'+heading+'</h2><p>'+info+'</p>'+
+    pane.innerHTML='<div class="f-summary"><h2>'+esc(heading)+'</h2><p>'+esc(info)+'</p>'+
       words.map(w=>'<div class="f-row"><strong lang="en">'+esc(w)+'</strong><span>'+esc(labelDays(state.srs[w]))+'</span></div>').join('')+'</div>';
     const label=isR?'去学新词':more?(cap?'加学 10 '+UNIT:'继续学习'):'';
     controls.innerHTML=control('flowHome','regret','返回首页')+(label?control('flowMore','next',label):'');
@@ -619,5 +683,5 @@ function connect({state, DICT, EXP, WORD_TO_ENTRY:book, UNIT, IS_PHRASE, getToda
   return {reset,hide,active,draw,entry,play,key,swipe,merge};
 }
 
-window.VocabStudy45 = {connect};
+window.VocabStudy45 = {connect, reviewRecords};
 })();
