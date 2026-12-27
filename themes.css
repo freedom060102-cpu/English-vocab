@@ -427,3 +427,503 @@ html[data-skin] .stats-card {background:var(--bg);border-color:var(--border)}
 @media (prefers-reduced-motion:reduce) {
   *,*::before,*::after {animation-duration:.01ms!important;animation-iteration-count:1!important;transition-duration:.01ms!important;scroll-behavior:auto!important}
 }
+
+/* v44 · 山野手记 */
+@font-face{font-family:Newsreader;font-style:normal;font-weight:500;src:url(./newsreader.woff2) format('woff2');font-display:swap}
+@font-face{font-family:Newsreader;font-style:italic;font-weight:500;src:url(./newsreader-italic.woff2) format('woff2');font-display:swap}
+:root[data-skin=voyage]{
+  --home:var(--surface);--bg:#f4f6f2;--surface:#fffefa;--surface-soft:#f1f4ef;
+  --text:#172e2b;--text-sub:#445854;--text-muted:#576963;--border:#dde4de;
+  --primary:#106556;--primary:color-mix(in srgb,#096155 88%,var(--key));
+  --primary-soft:color-mix(in srgb,var(--primary) 9%,var(--surface));
+  --glow:#204d4218;--amber:#894e11;--red:#ac4430;--red-soft:#fbeee8;--amber-soft:#fcf3db;
+  --round:16px;--card-shadow:none;--reader:Newsreader,Georgia,"Times New Roman",serif;
+  --sans:-apple-system,BlinkMacSystemFont,"Segoe UI",Arial,var(--cn);
+  --paper-pad:clamp(18px,6.1vw,30px);--task:#105f50;--task:color-mix(in srgb,#086051 89%,var(--key));--rev:#e1eee7;
+}
+:root[data-skin=voyage][data-theme=dark]{
+  --surface:#182824;--surface-soft:#223631;--bg:#10201d;--text:#f1f5ec;--text-sub:#c0cfc8;--text-muted:#adbeb6;--border:#31443e;
+  --primary:#9fdfc8;--primary-soft:#24453c;--on:#123c30;--task:#206a57;--rev:#2c4139;
+  --red:#ffb4a7;--red-soft:#462e2a;--amber:#f0d59d;--amber-soft:#3c3425;
+}
+:root[data-skin] {accent-color:var(--primary);caret-color:var(--primary);font-variant-numeric:tabular-nums}
+*{scrollbar-width:thin;scrollbar-color:color-mix(in srgb,var(--text-muted) 46%,transparent) transparent}
+::selection{background:var(--primary);color:var(--on)}
+:is(button,input,textarea,[tabindex]):focus-visible {outline:2px solid var(--primary);outline-offset:2px}
+:where(.sheet,.plan-shell,.plan-target-sheet,.search-overlay,.spell-overlay):focus-visible{outline:none}
+.journey {display:none}
+[data-skin=voyage] .cover-view{background:var(--surface);color:var(--text);color-scheme:inherit}
+[data-skin=voyage] .cover-inner{max-width:none;min-height:100%;height:auto;flex:1 0 auto;padding:0;justify-content:flex-start}
+[data-skin=voyage] :is(.cover-top,.cover-center,.checkin-date,.checkin-streak){display:none!important}
+.journey button:not(.cover-avatar-btn,.checkin-card){display:inline-flex;align-items:center;justify-content:center;border:0;padding:0;cursor:pointer;background:none;color:inherit;font:inherit}
+[data-skin=voyage] .landscape{
+  display:flex;flex-direction:column;flex:1 0 auto;min-height:calc(238px + var(--safe-top));isolation:isolate;
+  position:relative;overflow:hidden;color:white;text-shadow:0 1px 6px #00191577;
+  padding:calc(14px + var(--safe-top)) var(--paper-pad) 38px;
+}
+.landscape .v-scene{--scrim:linear-gradient(180deg,rgba(0,18,20,.58),rgba(0,14,16,.03) 34%,rgba(0,17,18,.04) 42%,rgba(0,17,19,.72) 94%)}
+.landscape .v-scene img{object-position:50% 48%}
+.journey-mast,.scene-footer,.scene-caption>div,.journey-mast>div,.scene-footer>span,.week-head,.week-head>div,.book-line,.book-progress,#signedToday:not([hidden]){display:flex;align-items:center}
+.journey-mast{gap:13px}
+.journey-mast>div{font:700 18px/1.4 var(--cn);letter-spacing:1px;gap:9px;margin-right:auto}
+.journey-mast .cover-avatar-btn {width:39px;height:39px;border:1.5px solid #fffd}
+.journey-mast #coverSearchBtn,.scene-footer #landNext,.scene-caption #landSpeak{width:42px;height:42px;border-radius:50%;color:white;backdrop-filter:none;-webkit-backdrop-filter:none}
+.journey-mast #coverSearchBtn{margin-right:-3px;background:#112a292a}
+.scene-caption{margin-top:auto;padding-top:24px;align-self:flex-start}
+#landWord{font:italic 500 54px/1.02 var(--reader);letter-spacing:-.03em}
+[data-length=long] #landWord{font-size:43px}
+.scene-caption #landSpeak{margin:-4px 0 0 7px;border:1px solid #fffa;width:34px;height:34px;background:#13211e38;position:relative}
+#landSpeak:after{content:"";position:absolute;inset:-6px}
+#landMeaning{font-size:16px;letter-spacing:.045em;line-height:1.6;font-weight:500}
+.scene-footer{justify-content:space-between;gap:12px;margin:9px -6px 0 -2px;font-size:13px;font-weight:500}
+.scene-footer span{gap:6px}
+.scene-footer #landNext{border:1px solid #fff6;background:#001f192b}
+.landscape button:focus-visible{outline-color:white}
+[data-skin=voyage] .cover-bottom-area{
+  --space-y:clamp(17px,2.8dvh,27px);
+  margin:-26px auto 0;width:100%;background:var(--surface);border-radius:26px 26px 0 0;
+  padding:var(--space-y) max(var(--paper-pad),calc(50% - 262px)) calc(12px + var(--safe-bottom));gap:0;
+}
+[data-skin=voyage] .journal{display:contents}
+.book-line,.book-progress,.week-head{justify-content:space-between;gap:8px}
+.book-line{order:1}
+.book-line button{min-height:42px;gap:6px}
+#activeBook{min-width:0}
+#activeBook .cover-book-title{font:700 22px/1.35 var(--cn);letter-spacing:.015em}
+#activeBook svg{color:var(--text-muted);flex-shrink:0}
+#changeMode{font-weight:600;font-size:13px;color:var(--primary);white-space:nowrap}
+.book-progress{order:2;font-size:13px;color:var(--text-muted);margin:9px 0;line-height:1.4}
+.book-track{order:3;height:5px;border-radius:10px;background:var(--border);overflow:hidden}
+#bookFill{height:100%;background:var(--primary);border-radius:inherit}
+[data-skin=voyage] .cover-actions{order:4;margin-block:var(--space-y);gap:13px}
+[data-skin=voyage] .cover-action-card{
+  isolation:isolate;overflow:hidden;display:grid;grid-template-columns:minmax(0,1fr) auto;align-items:center;
+  padding:17px 18px;row-gap:8px;column-gap:2px;color:white;background:var(--task);
+  border:none;border-radius:16px;min-height:112px;
+}
+[data-skin=voyage] #coverReviewBtn{color:var(--primary);background:var(--rev)}
+[data-skin=voyage] .v-arrow{position:static;grid-row:3;grid-column:2;width:20px;height:20px;transform:none}
+[data-skin=voyage] .cover-action-en{font-size:14px;font-weight:550;grid-column:1/-1;line-height:1.35}
+[data-skin=voyage] .cover-action-num{grid-column:1/-1;display:inline-block;font:600 34px/1.02 var(--sans);letter-spacing:-.035em;margin:0}
+[data-skin=voyage] .task-note{display:block;white-space:nowrap;font:600 13px/1.35 var(--cn);align-self:center}
+[data-skin=voyage] .cover-action-card:after{content:"";width:120px;height:120px;position:absolute;right:-40px;top:-38px;z-index:-1;opacity:.13;background:currentColor;
+  mask:url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 140 140'%3E%3Cg fill='none' stroke='black' stroke-width='1.15'%3E%3Cpath id='a' d='M-7 4Q21 13 18 55T59 99T121 147M-6 -10Q28 10 27 54T61 90T132 145M-5 -24Q35 10 36 53T66 81T144 143M-4 -39Q43 8 45 52T71 72T155 140M-3 -54Q51 6 54 51T76 63T164 138M-2 -69Q61 4 63 50T81 54T174 136M-1 -84Q72 1 72 49T86 45T182 134'/%3E%3C/g%3E%3C/svg%3E") center/cover;
+}
+.week-head{order:5;border-top:1px solid var(--border);padding-top:calc(var(--space-y) - 6px)}
+.week-head>div{gap:5px;font:600 15px var(--cn)}
+.week-head strong{font:700 20px/1 var(--sans);margin-inline:1px}
+.week-head .checkin-card,#signedToday:not([hidden]){height:38px;border-radius:22px;padding:0 16px;background:var(--primary-soft);color:var(--primary);font:600 14px var(--cn);gap:6px}
+.week-head .checkin-card:before{content:"";position:absolute;inset:-4px}
+.week-head .checkin-icon{height:17px;width:17px}
+.week-head .checkin-label{letter-spacing:0;font-size:14px;font-weight:600}
+#weekDates{order:6;display:grid;grid-template-columns:repeat(7,1fr);align-items:center;margin:14px -9px var(--space-y)}
+#weekDates>span{display:grid;justify-items:center;gap:8px}
+#weekDates small{font-size:12px;line-height:16px;color:var(--text-muted)}
+#weekDates b{font-size:15px;line-height:1;font-weight:550;width:34px;height:34px;display:grid;place-items:center;border-radius:50%}
+#weekDates .signed b{color:var(--primary);background:var(--primary-soft)}
+#weekDates .today small{font-weight:700;color:var(--primary)}
+#weekDates .today b{color:var(--on);background:var(--primary);font-weight:700}
+[data-skin=voyage] .cover-dock{order:7;border-top:1px solid var(--border);justify-content:space-between;padding:13px 0 0;gap:6px}
+[data-skin=voyage] .cover-dock-btn{flex:1;width:auto;font-weight:500;gap:6px;font-size:13px;min-height:54px;color:var(--text-sub)}
+[data-skin=voyage] .cover-dock-btn svg{width:24px;height:24px;stroke-width:1.7}
+@media(max-height:760px) and (max-width:819px){
+  [data-skin=voyage] .cover-bottom-area{--space-y:16px;padding-top:14px;padding-bottom:calc(7px + var(--safe-bottom))}
+  [data-skin=voyage] .cover-action-card{padding:13px 15px;min-height:94px;row-gap:6px}
+  [data-skin=voyage] .cover-dock{padding-top:7px}
+  #weekDates{margin-block:10px 12px}
+  #weekDates>span{gap:4px}
+  .book-progress{margin-block:5px 8px}
+  .scene-footer{margin-top:2px}
+  [data-skin=voyage] .landscape{min-height:calc(213px + var(--safe-top));padding-block:calc(9px + var(--safe-top)) 32px}
+  .scene-caption{padding-top:10px}
+  #landWord{font-size:44px}
+}
+@media(max-width:365px),(max-height:630px) and (max-width:819px){
+  [data-skin=voyage] .cover-bottom-area{--space-y:11px}
+  [data-skin=voyage] .cover-action-card{padding:12px;row-gap:4px}
+  [data-skin=voyage] .cover-action-num{font-size:28px}
+  #activeBook .cover-book-title{font-size:19px}
+  [data-length=long] #landWord{font-size:36px}
+  .journey-mast>div{font-size:16px}
+  [data-skin=voyage] .cover-dock-btn{flex-direction:row;justify-content:center;font-size:12px;min-height:40px}
+  [data-skin=voyage] .cover-dock-btn svg{width:19px}
+  .week-head>div{font-size:14px}
+  .book-progress{font-size:12px}
+}
+@media(min-width:820px){
+  [data-skin=voyage] .cover-inner{display:grid;grid-template-columns:minmax(0,1fr) clamp(450px,48vw,850px);height:100%}
+  [data-skin=voyage] .landscape{padding:clamp(28px,3.8vw,72px);min-height:100%;height:auto;justify-content:space-between}
+  [data-skin=voyage] .cover-bottom-area{margin:0;align-self:center;padding:38px max(40px,calc(50% - 250px));border-radius:0;--space-y:clamp(25px,4dvh,52px)}
+  .journey-mast>div{font-size:21px}
+  .journey-mast>div svg{width:41px;height:41px}
+  .scene-caption{margin-bottom:24px}
+  #landWord{font-size:clamp(68px,6.7vw,110px)}
+  [data-length=long] #landWord{font-size:clamp(45px,5.6vw,94px)}
+  #landMeaning{font-size:20px}
+  .scene-caption #landSpeak{height:42px;width:42px;align-self:center;margin-left:18px}
+  .scene-footer{border-top:1px solid #fff5;padding-top:20px;font-size:15px}
+  #activeBook .cover-book-title{font-size:30px}
+  .book-line button{gap:10px}
+  #changeMode,.book-progress{font-size:15px}
+  .book-progress{margin:19px 0 12px}
+  .book-track{height:6px}
+  [data-skin=voyage] .cover-actions{gap:18px}
+  [data-skin=voyage] .cover-action-card{padding:22px;row-gap:13px;min-height:146px}
+  [data-skin=voyage] .cover-action-num{font-size:42px}
+  [data-skin=voyage] .cover-action-en{font-size:16px}
+  [data-skin=voyage] .task-note{font-size:15px}
+  [data-skin=voyage] .v-arrow svg{width:23px;height:23px}
+  .week-head>div{font-size:17px}
+  #weekDates{margin:23px -13px var(--space-y)}
+  #weekDates>span{gap:12px}
+  #weekDates b{font-size:17px;width:40px;height:40px}
+  #weekDates small{font-size:14px}
+  [data-skin=voyage] .cover-dock{padding-top:calc(var(--space-y) - 9px)}
+  [data-skin=voyage] .cover-dock-btn{font-size:15px;font-weight:550;display:flex;flex-direction:row;justify-content:center;gap:10px}
+  [data-skin=voyage] .cover-dock-btn:first-child{justify-content:flex-start}
+  [data-skin=voyage] .cover-dock-btn:last-child{justify-content:flex-end}
+}
+@media(hover:hover){
+  .cover-action-card:hover{filter:brightness(1.07)}
+  .cover-action-card .v-arrow{transition:translate .2s ease-out}
+  [data-skin=voyage] .cover-action-card:hover .v-arrow{translate:4px 0}
+  .landscape :is(#landNext,#landSpeak,#coverSearchBtn):hover{background:#fff4}
+  [data-skin=voyage] :is(.cover-dock-btn,#activeBook,.icon-btn,.plan-back-btn):hover{color:var(--primary)}
+  [data-skin=voyage] :is(.v-grid button,.search-item,.checkin-card):hover{background:var(--primary-soft)}
+}
+
+/* The same navigation, sizing and focus behavior across the eleven themes. */
+[data-skin] :is(.icon-btn,.plan-back-btn,.spell-toggle-btn,.star-toggle-btn,.search-speak-btn,.plan-target-close){width:40px;height:40px;flex-shrink:0;cursor:pointer}
+[data-skin] .star-toggle-btn:not(.active){color:var(--text-muted);opacity:1}
+.star-toggle-btn:not(.active) svg{stroke:currentColor;stroke-width:1.7;fill:none}
+.plan-swipe-hint{display:flex;align-items:center;justify-content:center;gap:15px;font-size:12px}
+.plan-swipe-hint button{display:grid;place-items:center;border:0;background:none;cursor:pointer;color:var(--primary);width:42px;height:38px}
+.plan-shell,.plan-main-card,.book-mode-card{flex-shrink:0}
+.plan-shell{height:max-content}
+.plan-overlay,.plan-target-backdrop,.spell-stage,.search-results,.word-list,.study-stage,.sheet,.plan-wheel-list{overscroll-behavior:contain}
+.plan-target-sheet{max-height:98vh;max-height:98dvh;overflow-y:auto;overscroll-behavior:contain}
+.plan-target-sheet>*{flex-shrink:0}
+.plan-footer-action,.book-mode-btn,.spell-back-btn,.us-phone-btn,.search-cancel-btn{min-height:42px}
+.plan-wheel-highlight{pointer-events:none}
+.plan-progress-fill,.progress-fill{background:var(--primary)}
+.sheet,.plan-target-sheet,.v-panel{scroll-padding-block:16px}
+.sheet h3{display:flex;align-items:center;gap:8px;margin:0}
+#settingsScopeTag{font-size:12px;color:var(--primary);background:var(--primary-soft);border-radius:7px;padding:4px 7px}
+.sheet .setting-row,.sync-box,.sheet button{min-width:0}
+[data-skin] :is(.book-search-input,.num-input,.sync-textarea,.move-pos-input){font-size:16px}
+[data-skin] .book-search-input{min-height:44px}
+.search-box-wrap{min-width:0}
+.search-item-main,.ex-en,.exp-en,.detail-word,.word-tap,.list-cn,.exp-headword,.exp-title,.detail-phone-btn,.us-phone-btn,.spell-cloze,.detail-meta-txt,.stage2-meaning,.spell-meaning,.meaning-block,.search-item-cn,.recall-example-text{min-width:0;max-width:100%;overflow-wrap:anywhere}
+.search-item-main,.word-tap,.ex-item,.list-cn:not(.masked),.meaning-block,.detail-word{user-select:text}
+.spell-stage{justify-content:flex-start}
+.spell-stage>*{flex-shrink:0;max-width:100%}
+.spell-stage>:first-child{margin-top:auto}
+.spell-stage>:last-child{margin-bottom:auto}
+.spell-kb{padding-bottom:calc(9px + var(--safe-bottom))}
+button,.word-tap,.ex-item,.list-cn,.mini-tag{touch-action:manipulation}
+.detail-phone-btn>span:last-child,.list-ph svg,.ex-speak-ic svg{vertical-align:middle;display:inline-flex}
+.ex-speak-ic,.list-ph svg{color:var(--primary)}
+.detail-top-row{flex-wrap:wrap;align-items:center}
+.detail-top-actions{margin-left:auto}
+.detail-word{flex:1 1 min(172px,100%)}
+.detail-sub-row,.stage2-tag-row,.star-edit-bar{flex-wrap:wrap}
+.detail-phone-btn{min-height:38px}
+.v-grid [data-look=voyage]{grid-column:span 2}
+.v-grid [data-look=voyage]:after{content:"默认";font-size:12px;color:var(--text-muted);margin-left:auto;margin-right:8px}
+[data-skin] .recall-hint{font-size:13px;line-height:1.5}
+[data-skin] .recall-view{min-height:100%;height:auto;max-width:100%}
+.study-stage,.list-view,.search-pane{min-height:0}
+[data-skin] .cover-dock-btn{white-space:nowrap}
+@media(min-width:640px) {
+  [data-skin] .app{max-width:740px}
+  [data-skin] :is(.search-shell,.spell-shell){max-width:710px}
+  [data-skin] .modal-backdrop,[data-skin] .plan-target-backdrop{align-items:center}
+  [data-skin] :is(.sheet,.plan-target-sheet){border-radius:20px;max-height:90dvh}
+  .plan-shell{max-width:740px}
+  [data-skin] .plan-book-item{flex:0 0 calc((100% - 56px)/5);width:calc((100% - 56px)/5)}
+  [data-skin] .plan-swipe-hint{display:none}
+  .plan-book-track{margin-bottom:20px}
+}
+@media(max-width:365px){
+  [data-skin] .topbar-row{gap:1px}
+  [data-skin] .topbar .icon-btn{width:35px}
+  .sheet .setting-row{flex-wrap:wrap}
+  .sheet .setting-row:has(input.toggle-chk){flex-wrap:nowrap}
+  [data-skin] .book-mode-btn{font-size:13px;padding-inline:3px}
+  [data-skin] .spell-topbar{padding-inline:7px;gap:5px}
+  [data-skin] .spell-back-btn{font-size:12px;padding-inline:6px}
+  .book-mode-hint{flex-wrap:wrap}
+  .detail-word{flex-basis:130px}
+}
+@media(max-height:520px){
+  [data-skin] .topbar{padding-block:3px}
+  [data-skin] .stage-banner{padding-block:4px}
+  [data-skin] .stats-bar{padding-bottom:4px}
+  [data-skin] .controls{padding-block:5px}
+  [data-skin] .act-btn{height:42px}
+  [data-skin] .kb-key{height:34px}
+  [data-skin] .spell-kb{padding-block:4px}
+  [data-skin] .spell-topbar{padding-block:3px}
+  [data-skin] .plan-target-backdrop{align-items:flex-end}
+}
+/* Reading and practice */
+[data-skin=voyage] body{font-family:var(--sans)}
+[data-skin=voyage] .app{background:var(--surface)}
+[data-skin=voyage] .topbar{background:var(--surface);padding-block:12px}
+[data-skin=voyage] .topbar-row{gap:6px}
+[data-skin=voyage] .study-title-main{font-size:17px;letter-spacing:.015em}
+[data-skin=voyage] .study-title-sub{gap:6px}
+[data-skin=voyage] .stage-banner{padding:10px 20px 5px}
+[data-skin=voyage] .stage-pill{border-radius:6px;padding:4px 7px;font-size:12px}
+[data-skin=voyage] #stageDesc{color:var(--text-sub);font-weight:500}
+[data-skin=voyage] .stats-bar{padding:4px 20px 12px;font-size:13px}
+[data-skin=voyage] .progress-track{margin:0 20px;height:4px;background:var(--border)}
+[data-skin=voyage] .study-stage{padding:14px 20px 8px}
+[data-skin=voyage] :is(.meta-freq,.meta-pill){font-size:13px;background:none;border:none;padding:0;font-weight:500}
+[data-skin=voyage] .recall-view{padding:3px 0 4px}
+[data-skin=voyage] .recall-word{font:500 50px/1.15 var(--reader);letter-spacing:-.025em}
+[data-skin=voyage] .recall-word.v-long{font-size:34px;letter-spacing:-.018em}
+[data-skin=voyage] .us-phone-btn{font-size:18px;margin-top:8px}
+[data-skin=voyage] .recall-example-btn{background:var(--surface-soft);border:0;padding:19px 20px;gap:12px;border-radius:14px}
+[data-skin=voyage] .recall-example-text{font:500 20px/1.47 var(--reader);color:var(--text)}
+[data-skin=voyage] .ex-hl{font-family:inherit;font-weight:inherit;background:linear-gradient(transparent 59%,var(--primary-soft) 59%);color:var(--primary);border-radius:0}
+[data-skin=voyage] .stage2-box{background:none;box-shadow:none;border:0}
+[data-skin=voyage] .stage2-meaning{line-height:1.6}
+[data-skin=voyage] .controls{padding:11px 18px 18px;gap:10px;background:var(--surface);border-top:0}
+[data-skin=voyage] .act-btn{border:0;border-radius:13px;box-shadow:none;font-weight:600;min-width:0}
+[data-skin=voyage] :is(.btn-next,.btn-easy,.btn-check-yes){background:var(--primary);color:var(--on)}
+[data-skin=voyage] .btn-undo{color:var(--text-sub);background:var(--surface-soft);font-size:20px}
+[data-skin=voyage] .btn-fuzzy{color:var(--amber);background:var(--amber-soft)}
+[data-skin=voyage] :is(.btn-hard,.btn-check-no){background:var(--red-soft);color:var(--red)}
+[data-skin=voyage] .btn-regret{background:var(--surface-soft);color:var(--text)}
+[data-skin=voyage] .detail-view{gap:0}
+[data-skin=voyage] .detail-header{padding:12px 0 20px;border:0;border-radius:0}
+[data-skin=voyage] .detail-word{font:500 36px/1.15 var(--reader);letter-spacing:-.02em}
+[data-skin=voyage] :is(.exp-section,.list-item,.search-item){border:none;box-shadow:none;border-radius:0;border-top:1px solid var(--border);margin:0;padding:21px 0}
+[data-skin=voyage] :is(.detail-meta-txt,.exp-title,.ex-cn,.list-cn,.book-mode-hint,.search-item-cn){font-size:14px;line-height:1.6}
+[data-skin=voyage] .detail-meta-txt{font-size:13px}
+[data-skin=voyage] .ex-item{background:none;padding:10px 0}
+[data-skin=voyage] .ex-en{font:500 19px/1.45 var(--reader)}
+[data-skin=voyage] .ex-cn{margin-top:5px}
+[data-skin=voyage] .exam-badge{font:600 12px/1.5 var(--cn);padding:2px 5px}
+[data-skin=voyage] .spell-prompt-card{padding:18px;border:0}
+[data-skin=voyage] .spell-cloze{font:500 18px/1.55 var(--reader)}
+[data-skin=voyage] .spell-slot{font-weight:600}
+[data-skin=voyage] .kb-key{border-radius:8px;box-shadow:0 2px var(--border);font-weight:550}
+[data-skin=voyage] .kb-key.kb-submit{box-shadow:none}
+[data-skin=voyage] :is(.list-view,.search-shell){background:var(--surface)}
+[data-skin=voyage] :is(.word-list,.search-results){padding:0 20px 20px}
+[data-skin=voyage] :is(.search-item,.list-item){padding:16px 0;gap:8px}
+[data-skin=voyage] :is(.list-w,.search-item-word){font:500 23px/1.25 var(--reader);letter-spacing:-.01em}
+[data-skin=voyage] :is(.list-ph,.search-item-ph){font-size:14px;color:var(--text-muted)}
+[data-skin=voyage] .mini-tag{font-size:13px;min-height:34px;cursor:pointer;padding:5px 13px;border-radius:9px}
+[data-skin=voyage] .list-cn{padding:7px 0;cursor:pointer}
+[data-skin=voyage] :is(.search-meta-bar,.list-toolbar){padding:14px 20px;color:var(--text-muted);font-size:13px}
+[data-skin=voyage] .search-item-main{gap:6px}
+[data-skin=voyage] .list-item-body{gap:9px}
+[data-skin=voyage] .list-item.selected{background:var(--primary-soft)}
+[data-skin=voyage] .list-item.is-last-cursor{background:var(--primary-soft)}
+[data-skin=voyage] #listMaskBtn{min-height:36px}
+[data-skin=voyage] .list-toolbar-hint{font-size:12px}
+[data-skin=voyage] .empty-state{padding:65px 16px;line-height:1.8}
+[data-skin=voyage] .sheet{padding-inline:22px;border:0}
+[data-skin=voyage] .sheet>.row-between:first-child{position:sticky;top:-18px;z-index:3;background:var(--surface);padding:14px 0;margin-top:-14px}
+[data-skin=voyage] .sheet h3{font-size:20px}
+[data-skin=voyage] .sheet h4{font-size:15px;color:var(--text);margin-top:25px}
+[data-skin=voyage] .setting-row{padding-block:15px;font-size:15px;line-height:1.5}
+[data-skin=voyage] .small-note{font-size:12px;line-height:1.55;margin-top:4px;color:var(--text-muted)}
+[data-skin=voyage] :is(.stats-card,.sync-box){background:var(--surface-soft);border:none;padding:15px}
+[data-skin=voyage] .stats-metric-label{font-size:13px}
+[data-skin=voyage] .stats-metric-num{font:600 28px/1.25 var(--sans)}
+[data-skin=voyage] .theme-pill-half{min-height:34px}
+[data-skin=voyage] .sheet .pill-btn{min-height:36px;white-space:normal}
+[data-skin=voyage] .toggle-chk{appearance:none;width:44px;height:26px;border:2px solid transparent;border-radius:24px;flex:none;margin:0;background:var(--text-muted);cursor:pointer;display:flex;align-items:center}
+[data-skin=voyage] .toggle-chk:before{content:"";width:20px;height:20px;margin-left:1px;border-radius:50%;background:var(--surface);transition:translate .18s ease}
+[data-skin=voyage] .toggle-chk:checked{background:var(--primary)}
+[data-skin=voyage] .toggle-chk:checked:before{translate:18px 0}
+[data-skin=voyage] .plan-shell{padding-inline:20px;gap:16px}
+[data-skin=voyage] .plan-header{padding:4px 0 6px}
+[data-skin=voyage] .plan-title{font-size:23px}
+[data-skin=voyage] .plan-back-btn{background:none;border:0}
+[data-skin=voyage] :is(.plan-main-card,.book-mode-card,.plan-target-outer){border:0;padding:18px}
+[data-skin=voyage] .plan-main-card{padding-bottom:0}
+[data-skin=voyage] .plan-book-track{padding:6px 4px 10px}
+[data-skin=voyage] .plan-book-item{flex-basis:44%;border-radius:8px}
+[data-skin=voyage] .plan-progress-fill{min-width:0}
+[data-skin=voyage] .plan-progress-nums{font-size:14px}
+[data-skin=voyage] .plan-card-footer{padding-block:9px}
+[data-skin=voyage] .book-mode-hint{display:block;margin-top:7px;font-size:13px;line-height:1.75}
+[data-skin=voyage] .book-mode-iso{display:block;padding:0;background:none;font-size:12px;font-weight:500}
+[data-skin=voyage] .book-mode-btn{font-size:15px}
+[data-skin=voyage] .plan-free-row{min-height:46px}
+@media(min-width:640px){
+  [data-skin=voyage] .plan-book-item{flex-basis:calc((100% - 56px)/5)}
+  [data-skin=voyage] .plan-shell{padding-top:40px}
+  [data-skin=voyage] :is(.plan-main-card,.book-mode-card){padding:26px}
+  [data-skin=voyage] .plan-main-card{padding-bottom:5px}
+  [data-skin=voyage] .book-mode-hint{display:flex;justify-content:space-between}
+  [data-skin=voyage] .book-mode-btn{min-height:50px}
+  [data-skin=voyage] .plan-card-footer{margin-inline:0;padding-inline:0}
+  [data-skin=voyage] .app{padding:12px 28px 0}
+  [data-skin=voyage] .recall-word{font-size:68px}
+  [data-skin=voyage] .recall-word.v-long{font-size:44px}
+  [data-skin=voyage] .recall-example-wrap{max-width:530px}
+  [data-skin=voyage] .recall-example-btn{padding:24px 27px}
+  [data-skin=voyage] .recall-example-text{font-size:22px}
+  [data-skin=voyage] .detail-word{font-size:44px}
+  [data-skin=voyage] .detail-top-row{gap:12px}
+  [data-skin=voyage] .study-title-main{font-size:19px}
+  [data-skin=voyage] .controls{padding-bottom:26px}
+  [data-skin=voyage] .sheet{padding-inline:26px}
+  [data-skin=voyage] .search-shell{padding-inline:14px}
+}
+@media(pointer:fine) and (min-width:640px){
+  [data-skin] .recall-hint:has(+*){font-size:13px}
+  [data-skin] #recallView:has(#recallEnglishWrap[style*="flex"]) .recall-hint{font-size:0}
+  [data-skin] #recallView:has(#recallEnglishWrap[style*="flex"]) .recall-hint:before{content:"空格  查看释义          R  听发音";font-size:13px;white-space:pre}
+  [data-skin] .act-btn:is(#hardBtn,#fuzzyBtn,#easyBtn):before{display:inline-grid;place-items:center;width:21px;height:21px;margin-right:10px;border:1px solid currentColor;border-radius:5px;font:500 13px var(--sans)}
+  #hardBtn:before{content:"1"}
+  #fuzzyBtn:before{content:"2"}
+  #easyBtn:before{content:"3"}
+}
+@media(max-width:365px){
+  [data-skin=voyage] .recall-word{font-size:41px}
+  [data-skin=voyage] .recall-word.v-long{font-size:29px}
+  [data-skin=voyage] .detail-word{font-size:28px}
+  [data-skin=voyage] :is(.controls,.study-stage,.sheet,.plan-shell){padding-inline:12px}
+  [data-skin=voyage] .controls{gap:6px}
+  [data-skin=voyage] .study-title-main{font-size:14px}
+  [data-skin=voyage] .topbar-row{gap:1px}
+  [data-skin=voyage] .book-mode-btn{font-size:13px;padding-inline:4px}
+}
+@media(max-height:720px){
+  [data-skin=voyage] .recall-example-btn{padding:12px}
+  [data-skin=voyage] .recall-example-text{font-size:17px}
+  [data-skin=voyage] .study-stage{padding-block:9px}
+  [data-skin=voyage] .controls{padding-block:6px 10px}
+  [data-skin=voyage] .stage-banner{padding-block:5px}
+  [data-skin=voyage] .topbar{padding-block:6px}
+  [data-skin=voyage] .stats-bar{padding-block:2px 7px}
+  [data-skin=voyage] .recall-center{padding-block:6px}
+  [data-skin=voyage] .app{padding-block:var(--safe-top) var(--safe-bottom)}
+}
+@media(max-height:430px) and (min-width:630px){
+  [data-skin=voyage] .recall-word{font-size:37px}
+  [data-skin=voyage] .recall-word.v-long{font-size:28px}
+  [data-skin=voyage] .study-title-sub,.recall-hint{display:none}
+  [data-skin=voyage] .recall-center{padding-top:14px}
+  [data-skin=voyage] .recall-example-text{font-size:16px}
+  [data-skin=voyage] .topbar{padding-block:1px}
+}
+
+/* Compact book spines use live type, so the cover stays legible at phone sizes. */
+.edition{display:none}
+[data-skin=voyage] .plan-book-item img{display:none}
+[data-skin=voyage] .plan-book-item{container-type:inline-size;--cloth:#115c51;--stamp:#7ed3ad;border:0;border-radius:4px 10px 10px 4px;background:var(--cloth);box-shadow:0 5px 8px -5px #132a2680}
+[data-skin=voyage] [data-book=phrases]{--cloth:#854934;--stamp:#eaae89}
+[data-skin=voyage] [data-book=cet6-words]{--cloth:#2b4870;--stamp:#90c7de}
+[data-skin=voyage] [data-book=cet6-phrases]{--cloth:#624663;--stamp:#dbacc8}
+[data-skin=voyage] [data-book=kaoyan-words]{--cloth:#584828;--stamp:#eacc85}
+[data-skin=voyage] .plan-book-item.active{outline:2px solid var(--primary);outline-offset:2px}
+[data-skin=voyage] .plan-book-item:focus-visible{outline:3px solid var(--amber);outline-offset:2px}
+[data-skin=voyage] .plan-book-active-pill{position:absolute;top:0;right:9px;left:auto;z-index:3;border-radius:0;color:var(--cloth);font:700 10px var(--cn);letter-spacing:1px;padding:4px 4px 9px;background:#ffdc99;clip-path:polygon(0 0,100% 0,100% 100%,50% 80%,0 100%);backdrop-filter:none}
+[data-skin=voyage] .edition{display:flex;flex-direction:column;align-items:flex-start;isolation:isolate;color:#fffdf1;position:absolute;inset:0;padding:22cqw 0 10cqw 12cqw;overflow:hidden;background:linear-gradient(90deg,#0002,transparent 3%,#0002 5%,#fff1 6%,transparent 11%)}
+.edition>span{font:500 21cqw/1.15 var(--reader);letter-spacing:-.025em}
+.edition strong{font:600 12cqw/1.5 var(--cn);letter-spacing:.03em}
+.edition small{font:500 10cqw/1.1 var(--sans);margin-top:auto}
+.edition:after,.edition:before{content:"";pointer-events:none;position:absolute;z-index:-1;right:-37%;bottom:-27%;width:100%;aspect-ratio:1;transform:rotate(25deg);border-radius:35% 55% 35% 60%;background:var(--stamp);opacity:.67}
+.edition:before{right:-44%;bottom:-19%;opacity:.45;transform:rotate(-30deg)}
+[data-book*=phrases] .edition:before{right:-12%;bottom:-43%}
+[data-book*=phrases] .edition:after{right:-42%;bottom:-12%}
+.mini-tag{display:inline-flex;align-items:center;gap:5px}
+.mini-tag.active-star svg{fill:currentColor}
+.ex-speak-ic svg,.list-ph svg{width:15px;height:15px}
+.empty-state>svg{color:var(--primary);display:block;width:44px;height:44px;margin:0 auto 16px}
+.empty-state strong{color:var(--text);display:block;font-size:19px;margin-bottom:6px}
+.empty-state .clear-cta{display:inline-block;margin-top:22px}
+[data-skin] :is(.btn-check-no,.btn-check-yes){font-size:16px}
+#landWord{overflow-wrap:anywhere;min-width:0}
+.scene-caption{max-width:100%}
+#landSpeak{flex-shrink:0}
+.landscape .v-scene:after{background:linear-gradient(165deg,#001d1d26,transparent 35%),linear-gradient(32deg,#001b1ba8,transparent 55%),var(--scrim)}
+[data-skin=voyage] .cover-action-card:after{opacity:.16;transform:rotate(-27deg)}
+@media(max-height:530px) and (min-width:600px){
+  [data-skin=voyage] .cover-inner{height:auto;display:grid;grid-template-columns:minmax(0,1fr) min(57vw,540px)}
+  [data-skin=voyage] .landscape{position:sticky;top:0;padding:15px 22px;height:100dvh;min-height:280px;box-sizing:border-box;align-self:start}
+  .journey-mast>div{font-size:15px;gap:5px}
+  .journey-mast>div svg{width:28px}
+  .journey-mast{gap:5px}
+  .journey-mast .cover-avatar-btn{width:34px;height:34px}
+  .scene-caption{margin-bottom:6px}
+  .scene-footer{padding-top:4px;margin-top:4px;border-top:0;font-size:12px}
+  #landWord{font-size:44px}
+  #landMeaning{font-size:15px}
+  [data-length=long] #landWord{font-size:32px}
+  .scene-caption #landSpeak{margin-left:10px;width:33px;height:33px}
+  [data-skin=voyage] .cover-bottom-area{margin:0;align-self:center;border-radius:0;--space-y:11px;padding:10px 23px}
+  #activeBook .cover-book-title{font-size:20px}
+  #changeMode,.book-progress{font-size:13px}
+  .book-progress{margin:2px 0 6px}
+  [data-skin=voyage] .cover-action-card{min-height:70px;padding:12px 15px;row-gap:5px}
+  [data-skin=voyage] .cover-action-num{font-size:25px;grid-column:1;grid-row:2}
+  [data-skin=voyage] .cover-action-en{font-size:14px}
+  [data-skin=voyage] .v-arrow{grid-row:2}
+  [data-skin=voyage] .task-note{display:none}
+  #weekDates{margin:7px -5px 9px}
+  #weekDates>span{gap:3px}
+  #weekDates b{font-size:15px;width:31px;height:31px}
+  #weekDates small{font-size:12px}
+  [data-skin=voyage] .cover-dock{padding-top:4px}
+  [data-skin=voyage] .cover-dock-btn{flex-direction:row;justify-content:center;min-height:40px;font-size:13px;gap:5px}
+  [data-skin=voyage] .cover-dock-btn svg{width:19px}
+  [data-skin] .spell-stage{display:grid;grid-template-columns:1fr 1fr;gap:12px;align-items:start}
+  [data-skin] .spell-stage>*{margin-block:0;padding:9px}
+  [data-skin] .spell-cloze{font-size:15px;line-height:1.32;padding:5px}
+  [data-skin] .spell-prompt-card{gap:4px}
+  [data-skin] .spell-prompt-top .detail-phone-btn{min-height:30px}
+  [data-skin] .spell-slots-box{position:sticky;top:3px;align-self:center}
+}
+@media(max-width:639px){
+  [data-skin] .plan-book-item{scroll-snap-align:center}
+}
+[data-skin=voyage] .plan-due-pill{background:var(--primary-soft);color:var(--primary)}
+[data-skin=voyage] .book-search-input:focus-visible{outline:0;box-shadow:0 0 0 3px var(--primary-soft)}
+[data-skin] .spell-word-group{max-width:100%;flex-wrap:wrap;justify-content:center}
+@media (prefers-reduced-motion:reduce){
+  .v-scene img{animation:none}
+}
+
+.setting-row[hidden]{display:none}
+.toast{width:max-content;max-width:min(92vw,480px);line-height:1.55;padding:11px 16px;border-radius:14px;font-size:14px}
+.toast:not(.show){visibility:hidden}
+.toast.show:not(:has(button)){pointer-events:none}
+.toast-undo{min-height:36px;flex-shrink:0}
+[data-skin=voyage] .toast{background:#18362ff5}
+[data-skin=voyage] .toast-undo{color:#cef6df}
+
+/* Keep the button fill legible on the first frame when jumping between books. */
+[data-skin=voyage] .cover-action-card{transition-property:scale,filter}
+[data-skin=voyage] .cover-action-card:focus-visible{outline-offset:3px}
+[data-skin=voyage] .checkin-card.vanishing{transform:none}
+[data-skin=voyage] .journey button:disabled{visibility:hidden}
+@media(max-width:350px){
+  [data-skin=voyage] .book-progress{font-size:11.5px;letter-spacing:-.01em}
+  [data-skin=voyage] #weekDates b{width:30px;height:30px}
+}
+@media(min-width:820px) and (max-width:1060px){
+  [data-skin=voyage] .landscape{padding-inline:25px}
+  .journey-mast>div{font-size:18px}
+}
+
+[data-skin] :is(.mode-top-badge,.study-sub-text,.small-note,.stage2-tag,.stage2-cat,.book-mode-iso,.plan-book-active-pill){font-size:12px}
+[data-skin] .plan-book-active-pill{font-size:11px}
+[data-skin]:not([data-theme=dark]){--blue:#2155af}
+[data-skin][data-theme=dark]{--blue:#adceff}
+[data-skin] :is(.stage2-tag,.stage-pill.stage2){color:var(--blue)}
+[data-skin=voyage] .recall-example-head .exam-badge{padding:0;margin:0}
+[data-skin=voyage] .recall-example-head .exam-badge{font-size:13px}
+[data-skin=voyage] .edition small{text-shadow:0 1px 3px #15393360}
+[data-skin=voyage] .edition:after{opacity:.49}
+[data-skin=voyage] .edition:before{opacity:.31}
+[data-skin=voyage] .edition small{align-self:flex-start;background:var(--cloth);padding:3px 5px;border-radius:4px;margin-left:-5px}
+@media(max-width:365px){[data-skin] .study-sub-text{font-size:11px}}

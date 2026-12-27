@@ -5,6 +5,7 @@ window.VocabUI = (() => {
   const byId = id => document.getElementById(id);
   const prefKey = 'vocab_appearance_v1';
   const designs = [
+    ['voyage','山野手记',165,'#e0f1e9','#126652','M2 18 9 6l4 7 3-5 6 10H2ZM16 4h.01'],
     ['forest', '林间玻璃', 159, '#12473b', '#adf2cd', 'M12 2 5 12h4l-5 6h16l-5-6h4zM12 18v4'],
     ['journal','山樱手帖', 10, '#f6e3cd', '#a13929', 'M4 4h16v16H4zM7 7h10v8H7zM7 13l4-4 6 6'],
     ['sky','晴空蓝调', 222, '#deebff', '#2055df', 'M6 18a4 4 0 1 1 1-8 6 6 0 0 1 12 2 3 3 0 1 1 0 6Z'],
@@ -117,7 +118,7 @@ window.VocabUI = (() => {
   const read = () => {
     let value;
     try { value = JSON.parse(localStorage.getItem(prefKey)); } catch {}
-    return {skin: designs.some(d => d[0] === value?.skin) ? value.skin : 'forest', tint: value?.tint !== false};
+    return {skin: designs.some(d => d[0] === value?.skin) ? value.skin : 'voyage', tint: value?.tint !== false};
   };
   let pref = read(), hue = null, requested = '', current = null;
   const reduce = matchMedia('(prefers-reduced-motion: reduce)');
@@ -200,6 +201,7 @@ window.VocabUI = (() => {
   function render() {
     const [skin,name,base] = designs.find(d=>d[0]===pref.skin);
     root.dataset.skin = skin;
+    layoutHome(skin);
     root.style.setProperty('--seed',base);
     applyAccent(base);
     byId('vChoice').innerHTML = name + svg('m9 5 7 7-7 7',17);
@@ -212,7 +214,7 @@ window.VocabUI = (() => {
     try { localStorage.setItem(prefKey,JSON.stringify(pref)); } catch {}
     render();
   }
-  let themeFn;
+  let themeFn, actions;
   row.onclick = () => {
     picker.showModal();
     picker.querySelector('[aria-pressed=true]').focus({preventScroll:true});
@@ -278,10 +280,10 @@ window.VocabUI = (() => {
     }
     return indices;
   }
-  function pickCover(day) {
+  function pickCover(day,force=false) {
     const meta=readCover(), now=Date.now(), total=wallpapers.length;
     const valid=i=>Number.isInteger(i) && i>=0 && i<total;
-    const rotate=!valid(meta.idx) || meta.day!==day ||
+    const rotate=force || !valid(meta.idx) || meta.day!==day ||
       (meta.lastLeaveAt>0 && now-meta.lastLeaveAt>=cooldown);
     const queue=meta.remaining;
     if (meta.total!==total || !Array.isArray(queue) || !queue.every(valid) ||
@@ -368,6 +370,7 @@ window.VocabUI = (() => {
       const old=current;
       current=img;
       const n=Number(source.match(/bg-(\d+)\.jpg/i)?.[1]);
+      showScene(n-1);
       hue=wallpapers[n-1]?.hue ?? sample(img);
       applyAccent(Number(root.style.getPropertyValue('--seed')));
       scene.append(img);
@@ -392,8 +395,191 @@ window.VocabUI = (() => {
   function listIcon(isCard) {
     return svg(isCard?'M8 5h13M8 12h13M8 19h13M3 5h.5M3 12h.5M3 19h.5':'M3 5h18v14H3zM7 9h10M7 13h6');
   }
+  // Mountain journal. A photo caption is a listening exercise, independent of the active book.
+  const vocabulary = [
+    'blossom n. 花朵', 'sanctuary n. 圣地，庇护所', 'gateway n. 入口', 'autumn n. 秋天',
+    'reflection n. 倒影，反思', 'tranquil adj. 宁静的', 'bamboo n. 竹子', 'shelter n. 遮蔽处',
+    'village n. 村庄', 'drizzle n. 毛毛雨', 'encounter n. 偶遇', 'coast n. 海岸',
+    'suspension n. 悬挂，暂停', 'journey n. 旅程', 'span n. 跨度', 'spectrum n. 光谱',
+    'canyon n. 峡谷', 'valley n. 山谷', 'monument n. 纪念碑', 'winding adj. 蜿蜒的',
+    'beacon n. 灯塔', 'glacier n. 冰川', 'avenue n. 林荫道', 'skyline n. 城市天际线',
+    'pavement n. 铺砌的路面', 'residence n. 住宅', 'glimmer n. 微光', 'shore n. 海滨',
+    'steep adj. 陡峭的', 'meadow n. 草地', 'serenity n. 宁静，安详', 'summit n. 山顶',
+    'island n. 岛屿', 'tide n. 潮汐', 'lush adj. 草木茂盛的', 'azure adj. 蔚蓝的',
+    'cliff n. 悬崖', 'crystal n. 水晶', 'ridge n. 山脊', 'arch n. 拱门',
+    'horizon n. 地平线', 'cove n. 小海湾', 'aurora n. 极光', 'radiance n. 光辉',
+    'galaxy n. 星系', 'infinite adj. 无边无际的', 'peak n. 山峰', 'bubble n. 气泡',
+    'intersection n. 十字路口', 'canal n. 运河', 'mist n. 薄雾', 'temple n. 寺庙',
+    'dawn n. 黎明', 'magnificent adj. 壮丽的', 'glow n. 柔和的光', 'twilight n. 暮色',
+    'pond n. 池塘', 'landmark n. 地标', 'literature n. 文学', 'idyllic adj. 田园诗般的',
+    'waterfall n. 瀑布', 'metropolis n. 大都市', 'liberty n. 自由', 'corner n. 街角',
+    'flow v. 流动', 'vibrant adj. 充满活力的', 'float v. 漂浮', 'snowfall n. 降雪',
+    'heritage n. 遗产', 'dusk n. 黄昏', 'terrace n. 梯田', 'bloom v. 开花',
+    'ascend v. 上升', 'garden n. 花园', 'mirror n. 镜子', 'stream n. 溪流',
+    'solitude n. 独处', 'wilderness n. 荒野', 'stairway n. 楼梯', 'lantern n. 灯笼',
+    'brook n. 小溪', 'slope n. 斜坡', 'petal n. 花瓣', 'spring n. 春天',
+    'sparkle v. 闪耀', 'crossing n. 道口', 'frame n. 窗框，边框', 'chapel n. 小教堂',
+    'breeze n. 微风', 'grace n. 优雅，风度', 'path n. 小径', 'majestic adj. 雄伟的'
+  ];
+  const q = sel => document.querySelector(sel);
+  const logo = '<svg width="34" height="34" viewBox="0 0 36 36" fill="currentColor" aria-hidden="true"><path d="M2 10Q11 10 16.8 17V31Q10 25 2 25Z M34 10Q25 10 19.2 17V31Q26 25 34 25Z"/><circle cx="18" cy="8" r="5" fill="#ffca72"/></svg>';
+  const pin = svg('M19.5 10c0 5.6-7.5 12-7.5 12S4.5 15.6 4.5 10a7.5 7.5 0 1 1 15 0Zm-5 0a2.5 2.5 0 1 1-5 0 2.5 2.5 0 1 1 5 0Z',16);
+  const flame = '<svg width="23" height="26" viewBox="0 0 24 28" fill="none" aria-hidden="true"><path fill="#e6743c" d="M10 1c1 6-7 9-7 16a9 9 0 0 0 18 0c0-4-2-7-4-8 0 2-1 4-2 4 2-4 0-10-5-12Z"/><path fill="#ffcf78" d="M12 14c0 3-4 4-4 8a4 4 0 0 0 8 0c0-3-1-5-4-8Z"/></svg>';
+  const chevron = svg('m9 5 7 7-7 7',18);
+  const tick = svg('m5 12 4 4L19 6',18);
+  const cycle = svg('M20 5v5h-5M4 19v-5h5M4.5 9a8 8 0 0 1 14.9-1l.6 2m-16 4 .6 2a8 8 0 0 0 14.9-1',19);
+  const page = q('.cover-inner'), bottom = q('.cover-bottom-area');
+  const landscape = document.createElement('section');
+  landscape.className = 'journey landscape';
+  landscape.innerHTML = '<header class="journey-mast"><div>'+logo+'就背单词</div></header>'+
+    '<div class="scene-caption" aria-live="polite"><div><span lang="en" id="landWord"></span>'+
+    '<button id="landSpeak" type="button" aria-label="朗读风景词">'+speaker+'</button></div><div id="landMeaning"></div></div>'+
+    '<div class="scene-footer"><span>'+pin+'</span><button type="button" id="landNext" aria-label="换张壁纸" title="换张壁纸">'+cycle+'</button></div>';
+  page.prepend(landscape);
+  const journal = document.createElement('section');
+  journal.className = 'journey journal';
+  journal.innerHTML = '<div class="week-head"><div>'+flame+'连续签到 <strong id="signedDays"></strong> 天</div>'+
+    '<span id="signedToday">'+tick+'已签到</span></div><div id="weekDates" aria-label="本周签到"></div>'+
+    '<div class="book-line"><button id="activeBook" type="button">'+chevron+'</button><button id="changeMode" type="button">'+
+    svg('M4 8h16l-4-4M20 16H4l4 4',15)+'</button></div>'+
+    '<div class="book-progress"><span id="learnedTotal"></span><span id="learnedToday"></span></div>'+
+    '<div class="book-track"><div id="bookFill"></div></div>';
+  bottom.prepend(journal);
+  const slots = [
+    [scene,landscape], [byId('coverSearchBtn'), q('.journey-mast')], [byId('coverAvatarBtn'),q('.journey-mast')],
+    [byId('coverPeriodLabel'),q('.scene-footer span')], [card,q('.week-head')],
+    [q('.cover-book-title'),byId('activeBook'),true], [byId('coverModeLabel'),byId('changeMode'),true]
+  ].map(([el,to,first])=>{
+    const anchor = document.createComment('slot');
+    el.before(anchor);
+    return {el,to,first,anchor};
+  });
+  let wideLayout;
+  function layoutHome(skin) {
+    const active = skin === 'voyage';
+    if (active === wideLayout) return;
+    wideLayout = active;
+    for (const {el,to,first,anchor} of slots) {
+      if (!active) anchor.after(el);
+      else if (first) to.prepend(el);
+      else to.append(el);
+    }
+  }
+  byId('landNext').onclick = () => actions?.shuffle();
+  byId('landSpeak').onclick = e => actions?.listen(byId('landWord').textContent,e.currentTarget);
+  byId('activeBook').onclick = byId('changeMode').onclick = () => byId('coverBookBtn').click();
+  function showScene(i) {
+    const caption = vocabulary[i] || '';
+    const split = caption.indexOf(' ');
+    byId('landWord').textContent = caption.slice(0,split);
+    byId('landMeaning').textContent = caption.slice(split+1);
+    byId('landSpeak').setAttribute('aria-label','朗读 '+byId('landWord').textContent);
+    byId('landSpeak').disabled = !caption;
+    landscape.dataset.length = split > 9 ? 'long' : 'normal';
+  }
+  const learnText = q('#coverLearnBtn .cover-action-en span');
+  const reviewText = q('#coverReviewBtn .cover-action-en span');
+  const addLine = id => {
+    const line = document.createElement('span');
+    line.className = 'journey task-note';
+    byId(id).append(line);
+    return line;
+  };
+  const learnNote = addLine('coverLearnBtn'), reviewNote = addLine('coverReviewBtn');
+  function summary({today,checked,streak,dates,total,knownCnt,todayDone,todayGoal,todayLeft,dueCnt,unit}) {
+    byId('signedDays').textContent = streak;
+    byId('signedToday').hidden = !checked;
+    const d = new Date(today+'T12:00:00');
+    d.setDate(d.getDate()-(d.getDay()+6)%7);
+    const cells = [];
+    for (const day of '一二三四五六日') {
+      const key = [d.getFullYear(), String(d.getMonth()+1).padStart(2,'0'),String(d.getDate()).padStart(2,'0')].join('-');
+      const cell = document.createElement('span');
+      cell.className = (dates[key] ? 'signed ' : '')+(today===key ? 'today' : '');
+      cell.setAttribute('aria-label',key+(today===key?' 今天':'')+(dates[key]?' 已签到':''));
+      cell.innerHTML = '<small>周'+day+'</small><b>'+(dates[key] ? tick : d.getDate())+'</b>';
+      cells.push(cell);
+      d.setDate(d.getDate()+1);
+    }
+    byId('weekDates').replaceChildren(...cells);
+    byId('learnedTotal').textContent = '已学 '+knownCnt+' / '+total+' '+unit;
+    byId('learnedToday').textContent = '今日新学 '+todayDone+(todayGoal ? ' / '+todayGoal : '')+' '+unit;
+    byId('bookFill').style.width = (knownCnt / total * 100)+'%';
+    learnText.textContent = todayGoal ? '今日待学' : '全书待学';
+    reviewText.textContent = '到期复习';
+    learnNote.textContent = todayLeft ? (knownCnt || todayDone ? '继续学习' : '开始学习') : knownCnt===total ? '已学完' : '目标达成';
+    reviewNote.textContent = dueCnt ? '开始复习' : '查看安排';
+    for(const id of ['coverLearnBtn','coverReviewBtn']) byId(id).dataset.unit=unit;
+  }
+
+  // Keep dialog focus within the visible layer, including search → spelling and plan → target.
+  const layers = ['settingsModal','avatarModal','bookModal','planTargetModal','searchModal','spellModal','movePosModal'].map(byId);
+  const previousFocus = new Map();
+  let top = null;
+  function updateLayers() {
+    const next = layers.filter(el=>el.classList.contains('open')).pop() || null;
+    if (top === next) return;
+    const restore = previousFocus.get(top);
+    if (next && !previousFocus.has(next)) previousFocus.set(next,document.activeElement);
+    for (const layer of layers) if (!layer.classList.contains('open')) previousFocus.delete(layer);
+    top = next;
+    for (const el of [byId('coverView'),byId('studyApp'),...layers]) el.inert = !!top && top !== el;
+    if (restore?.isConnected && restore.getClientRects().length && (!top || top.contains(restore))) {
+      restore.focus({preventScroll:true});
+    } else if (top && !top.contains(document.activeElement)) {
+      const target = top.querySelector('[role=dialog]') || top;
+      target.tabIndex = -1;
+      target.focus({preventScroll:true});
+    }
+  }
+  const observer = new MutationObserver(updateLayers);
+  layers.forEach(el=>observer.observe(el,{attributes:true,attributeFilter:['class']}));
+  byId('bookSearchInput').setAttribute('aria-label','搜索整本词书');
+  for(const [id,label] of [['spellModal','拼写练习'],['searchModal','查词']]){
+    const el=byId(id);
+    el.setAttribute('role','dialog'); el.setAttribute('aria-modal','true'); el.setAttribute('aria-label',label);
+  }
+  byId('closeBookModalBtn').innerHTML = byId('backCoverBtn').innerHTML;
+  byId('spellSpeakTopBtn').innerHTML = speaker;
+  byId('spellSpeakTopBtn').setAttribute('aria-label','重听发音');
+  byId('closeSettingsBtn').innerHTML = byId('vDone').innerHTML = svg('M6 6l12 12M6 18 18 6',18);
+  q('[data-theme-opt=light]').innerHTML = svg('M17 12a5 5 0 1 1-10 0 5 5 0 1 1 10 0M12 2v2m0 16v2M2 12h2m16 0h2M5 5l1.5 1.5m11 11L19 19M19 5l-1.5 1.5m-11 11L5 19',16)+'明';
+  q('[data-theme-opt=dark]').innerHTML = svg(designs.find(d=>d[0]==='night')[5],16)+'暗';
+  byId('coverBookBtn').querySelector('span').textContent = '学习计划';
+  byId('coverSettingsBtn').querySelector('span').textContent = '设置';
+  byId('closePlanTargetBtn').innerHTML = byId('vDone').innerHTML;
+  byId('bookModeSwitch').querySelectorAll('button').forEach(b=>b.insertAdjacentHTML('afterbegin',
+    b.dataset.mode==='speed' ? svg('M14 2 4 14h7l-1 8 10-12h-7Z',17) : svg('M12 6q-5-3-10-1v14q5-2 10 1 5-3 10-1V5q-5-2-10 1v14',17)));
+  const quick = q('.plan-swipe-hint');
+  quick.innerHTML = '<button type="button" aria-label="上一页词书">'+svg('m15 6-6 6 6 6',16)+'</button>左右滑动查看词书<button type="button" aria-label="下一页词书">'+chevron+'</button>';
+  quick.querySelectorAll('button').forEach((el,i)=>el.onclick=()=>{
+    const track = byId('planBookTrack');
+    track.scrollBy({left:(i?1:-1)*track.clientWidth*.85,behavior:reduce.matches?'instant':'smooth'});
+  });
+
+  const star = svg('m12 3 2.75 5.7 6.3.9-4.55 4.47 1.07 6.35L12 17.45l-5.57 2.97 1.07-6.35L2.95 9.6l6.3-.9Z',17);
+  for (const id of ['detailPhoneBtn','sdPhoneBtn','spellPhoneBtn']) byId(id).lastElementChild.innerHTML=speaker;
+  function keyboardButton(el) {
+    el.tabIndex=0;
+    el.setAttribute('role','button');
+    el.addEventListener('keydown',e=>{
+      if (e.target!==el || !['Enter',' '].includes(e.key)) return;
+      e.preventDefault();
+      if(!e.repeat) el.click();
+    });
+  }
+  keyboardButton(byId('spellCloze'));
+  function bookCover(btn,book) {
+    const alternate = document.createElement('span');
+    alternate.className='edition';
+    alternate.setAttribute('aria-hidden','true');
+    const code = book.id==='kaoyan-words' ? '考研' : book.id.startsWith('cet6') ? 'CET 6' : 'CET 4';
+    const kind = book.title.slice(2);
+    alternate.innerHTML = '<span>'+code+'</span><strong>'+kind+'</strong><small>'+book.total+' '+(book.id.includes('phrases')?'条':'词')+'</small>';
+    btn.append(alternate);
+  }
   render();
-  return {wallpapers,wallpaper,pickCover,leaveCover,audio,listIcon,bind(fn){themeFn=fn;}, mode(fallback){
+  return {wallpapers,wallpaper,pickCover,leaveCover,audio,listIcon,summary,keyboardButton,bookCover,star,speaker,tick,bind(fn,handlers){themeFn=fn;actions=handlers;}, mode(fallback){
     try { if(pref.skin==='night' && !localStorage.getItem('cet4_home_theme')) return 'dark'; } catch {}
     return fallback;
   }};

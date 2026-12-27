@@ -2,15 +2,15 @@
 <html lang="zh-CN">
 <head>
 <meta charset="UTF-8">
-<meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no, viewport-fit=cover">
+<meta name="viewport" content="width=device-width, initial-scale=1.0, viewport-fit=cover">
 <meta name="apple-mobile-web-app-capable" content="yes">
 <meta name="apple-mobile-web-app-status-bar-style" content="black-translucent">
 <meta name="apple-mobile-web-app-title" content="就背单词">
-<meta name="theme-color" content="#0f9d76">
+<meta name="theme-color" content="#0d6254">
 <meta name="mobile-web-app-capable" content="yes">
-<link rel="manifest" href="./manifest.json?v=38">
-<link rel="icon" type="image/png" sizes="192x192" href="./icon-e-192.png">
-<link rel="apple-touch-icon" href="./icon-e-192.png">
+<link rel="manifest" href="./manifest.json?v=45">
+<link rel="icon" type="image/png" sizes="192x192" href="./journal-192.png">
+<link rel="apple-touch-icon" href="./journal-192.png">
 <title>六级近十年真题高频词组 · 手机背诵卡</title>
 <style>
   :root {
@@ -255,7 +255,7 @@
     padding: 10px 16px 14px;
     display: flex;
     flex-direction: column;
-    touch-action: pan-y;
+    touch-action: pan-y pinch-zoom;
   }
 
   /* Recall Phase (Clean, spacious, centered) */
@@ -3653,7 +3653,8 @@
   }
   .list-load-more:active { transform: scale(0.98); }
 </style>
-<link rel="stylesheet" href="./themes.css?v=41">
+<link rel="stylesheet" href="./themes.css?v=45">
+<link rel="stylesheet" href="./study45.css?v=45">
 </head>
 <body>
 <!-- Cover Hub View (Wallpaper + Check-in + Learn / Review) -->
@@ -3783,7 +3784,7 @@
   <div class="stats-bar">
     <span id="progressText">第 1 / 50 条</span>
     <div style="display:flex;align-items:center;gap:8px;">
-      <button class="inline-link-btn" id="quickEditStarBtn" style="display:none">✏️ 编辑生词</button>
+      <button class="inline-link-btn" id="quickEditStarBtn" style="display:none">编辑生词</button>
       <span id="groupSummary">本范围已斩 0/50 (0%)</span>
     </div>
   </div>
@@ -3805,7 +3806,7 @@
         <div class="recall-center" id="recallCenter">
           <!-- Stage 1 / Speed / Review: English prompt -->
           <div id="recallEnglishWrap" style="width:100%;display:flex;flex-direction:column;align-items:center;">
-            <div class="recall-word" id="cardWord">have to</div>
+            <div class="recall-word" lang="en" id="cardWord">have to</div>
             <button class="us-phone-btn" id="phoneticBtn" type="button">
               <span id="cardPhone">常用表达</span><span class="us-badge">美音</span>
               <span>🔊</span>
@@ -3816,7 +3817,7 @@
                   <span id="recallExampleTag">高频例句</span>
                   <span>🔊 美音</span>
                 </div>
-                <div class="recall-example-text" id="recallExampleText"></div>
+                <div class="recall-example-text" lang="en" id="recallExampleText"></div>
               </button>
             </div>
           </div>
@@ -3831,7 +3832,7 @@
           </div>
         </div>
 
-        <div class="recall-hint" id="recallHint">点击下方「不认识 / 模糊 / 认识」或左右滑动</div>
+        <div class="recall-hint" id="recallHint">左滑不认识，右滑认识</div>
       </div>
 
       <!-- Empty / Clear State -->
@@ -3840,7 +3841,7 @@
         <div class="clear-title" id="clearTitle">本关已全部斩完</div>
         <div class="clear-sub" id="clearSub"></div>
         <button class="clear-cta" id="clearCtaBtn" style="display:none">继续学习 →</button>
-        <button class="clear-cta-secondary" id="clearBackBtn" type="button" style="display:none">返回首桌面</button>
+        <button class="clear-cta-secondary" id="clearBackBtn" type="button" style="display:none">返回首页</button>
       </div>
 
       <!-- Phase 2: Detail View -->
@@ -3885,14 +3886,14 @@
     <!-- List View (Preserved) -->
     <div class="list-view" id="listView">
       <div class="list-toolbar">
-        <span class="list-toolbar-hint">点击英文发音 · 点击释义翻开自测</span>
-        <button class="pill-btn active" id="listMaskBtn">🙈 遮挡释义</button>
+        <span class="list-toolbar-hint">点英文听发音，点释义自测</span>
+        <button class="pill-btn active" id="listMaskBtn" aria-pressed="true">遮挡释义</button>
       </div>
       <div class="star-edit-bar" id="starEditBar">
         <span id="starEditInfo">生词本：0 条</span>
         <div class="bar-actions">
           <button class="pill-btn" id="showAllStarsBtn" style="display:none; padding:4px 9px;">查看全部生词</button>
-          <button class="pill-btn" id="toggleBatchBtn" style="padding:4px 11px;">✏️ 编辑</button>
+          <button class="pill-btn" id="toggleBatchBtn" style="padding:4px 11px;">编辑</button>
         </div>
       </div>
       <div class="star-resume-bar" id="starResumeBar">
@@ -3912,7 +3913,7 @@
       </button>
       <div class="batch-bar" id="batchBar">
         <button class="batch-btn" id="batchSelectAllBtn">全选</button>
-        <button class="batch-btn primary-green" id="batchPinTopBtn" disabled>⬆️ 置顶 (0)</button>
+        <button class="batch-btn primary-green" id="batchPinTopBtn" disabled>置顶 (0)</button>
         <button class="batch-btn danger-red" id="batchUnstarBtn" disabled>移出 (0)</button>
         <button class="batch-btn" id="batchDoneBtn">完成</button>
       </div>
@@ -3920,7 +3921,7 @@
   </div>
 </div>
 
-<div class="toast" id="toast"></div>
+<div class="toast" role="status" id="toast"></div>
 <div class="sw-update-banner" id="swUpdateBanner" role="status" aria-live="polite">
   <span class="sw-update-txt">✨ 发现新版本，进度已安全保存</span>
   <button class="sw-update-apply" id="swUpdateApplyBtn" type="button">立即更新</button>
@@ -3933,12 +3934,12 @@
     <div class="move-pos-title" id="movePosTitle">移动生词位置</div>
     <div class="move-pos-sub" id="movePosSub">当前第 1 / 1 位</div>
     <div class="move-pos-input-row">
-      <input type="number" inputmode="numeric" class="move-pos-input" id="movePosInput" min="1" placeholder="输入目标位置">
+      <input type="number" inputmode="numeric" class="move-pos-input" aria-label="目标位置" id="movePosInput" min="1" placeholder="输入目标位置">
       <button class="move-pos-confirm" id="movePosConfirmBtn" type="button">确认移动</button>
     </div>
     <div class="move-pos-quick">
-      <button class="move-pos-qbtn" id="movePosTopBtn" type="button">⬆️ 移到第 1 位</button>
-      <button class="move-pos-qbtn" id="movePosBottomBtn" type="button">⬇️ 移到末尾</button>
+      <button class="move-pos-qbtn" id="movePosTopBtn" type="button">移到第 1 位</button>
+      <button class="move-pos-qbtn" id="movePosBottomBtn" type="button">移到末尾</button>
     </div>
     <button class="move-pos-cancel" id="movePosCancelBtn" type="button">取消</button>
   </div>
@@ -3999,7 +4000,7 @@
           <div class="meaning-block" id="sdMeaning"></div>
         </div>
         <div class="sd-star-bar" id="sdStarOrderBar" style="display:none">
-          <span class="sd-star-pos-txt" id="sdStarPosTxt">⭐ 生词本第 1 / 1 位</span>
+          <span class="sd-star-pos-txt" id="sdStarPosTxt">生词本第 1 / 1 位</span>
           <div class="sd-star-actions">
             <button class="sd-star-mini-btn" id="sdMoveStarBtn" type="button">移到第…位</button>
             <button class="sd-star-mini-btn primary" id="sdLocateStarBtn" type="button">定位编辑</button>
@@ -4008,7 +4009,7 @@
         <div id="sdExpansionMount"></div>
       </div>
       <div class="search-detail-footer">
-        <button class="sd-foot-btn" id="sdToggleKnownBtn" type="button">✅ 标记已斩</button>
+        <button class="sd-foot-btn" id="sdToggleKnownBtn" type="button">标记已斩</button>
         <button class="sd-foot-btn primary" id="sdJumpLevelBtn" type="button">定位到背诵卡片</button>
       </div>
     </div>
@@ -4042,7 +4043,7 @@
 
       <div class="spell-slots-box">
         <div class="spell-slots" id="spellSlots"></div>
-        <div class="spell-feedback" id="spellFeedback"></div>
+        <div class="spell-feedback" role="status" id="spellFeedback"></div>
       </div>
     </div>
 
@@ -4092,10 +4093,10 @@
 
 <!-- Settings Modal -->
 <div class="modal-backdrop" id="settingsModal">
-  <div class="sheet">
+  <div class="sheet" role="dialog" aria-modal="true" aria-label="设置与进度">
     <div class="row-between" style="margin-bottom:8px">
-      <h3>⚙️ 设置与进度（<span id="settingsScopeTag">学习模式</span>）</h3>
-      <button class="icon-btn" id="closeSettingsBtn">✕</button>
+      <h3>设置与进度 <span id="settingsScopeTag">学习模式</span></h3>
+      <button class="icon-btn" id="closeSettingsBtn" aria-label="关闭设置">✕</button>
     </div>
     <div class="settings-stats-wrap" id="settingsStatsWrap">
       <div class="stats-card">
@@ -4110,7 +4111,7 @@
                 <rect x="2" y="9" width="10.5" height="2.4" rx="1.2" fill="currentColor"></rect>
                 <rect x="2" y="14" width="6.5" height="2.4" rx="1.2" fill="currentColor"></rect>
               </svg>
-              <span>今日学习&amp;复习</span>
+              <span>今日学习与复习</span>
             </div>
             <div class="stats-metric-val">
               <span class="stats-metric-num" id="statsTodayCount">0</span>
@@ -4156,8 +4157,8 @@
     </div>
     <div class="setting-row">
       <div>
-        <div>外观主题（明暗切换）</div>
-        <div class="small-note">控制「计划」页、背诵页与弹窗的明暗背景</div>
+        <div>明暗模式</div>
+        <div class="small-note">调整学习界面与弹窗的背景</div>
       </div>
       <div class="theme-pill-switch" id="themePillSwitch" role="group" aria-label="明暗主题切换">
         <button class="theme-pill-half" type="button" data-theme-opt="light">☀️ 明</button>
@@ -4167,7 +4168,7 @@
     <div class="setting-row">
       <div>
         <div>安装到手机桌面</div>
-        <div class="small-note" id="settingsSwStatus">全屏秒开 · 正在准备离线缓存…</div>
+        <div class="small-note" id="settingsSwStatus">正在准备离线缓存…</div>
       </div>
       <div style="display:flex; align-items:center; gap:6px; flex-shrink:0;">
         <button class="pill-btn" id="checkUpdateBtn" type="button" style="padding:6px 10px; font-size:12px;">检查更新</button>
@@ -4179,51 +4180,51 @@
         <div>自动播放词组发音（美式）</div>
         <div class="small-note">进入背诵页、切换新词组与进入详情页时自动发音（中译英回想时不剧透）</div>
       </div>
-      <input type="checkbox" class="toggle-chk" id="autoSpeakChk">
+      <input type="checkbox" class="toggle-chk" aria-label="自动播放单词发音" id="autoSpeakChk">
     </div>
     <div class="setting-row">
-      <span>默认直接展开详情页（仅非两关模式生效）</span>
-      <input type="checkbox" class="toggle-chk" id="alwaysShowChk">
+      <span>直接显示释义（学习模式新学除外）</span>
+      <input type="checkbox" class="toggle-chk" aria-label="默认展开详情" id="alwaysShowChk">
     </div>
     <div class="setting-row">
       <span>音标与发音标准</span>
       <span class="meta-freq">美式 (US)</span>
     </div>
 
-    <h4>🔄 进度备份与迁移（当前模式独立备份）</h4>
+    <h4>备份与迁移</h4>
     <div class="sync-box">
       <div class="btn-grid-2">
-        <button class="pill-btn" id="exportFullBtn" style="padding:8px;">💾 导出完整进度(.json)</button>
-        <button class="pill-btn" id="copyCodeBtn" style="padding:8px;">📋 复制进度迁移码</button>
+        <button class="pill-btn" id="exportFullBtn" style="padding:8px;">导出进度 JSON</button>
+        <button class="pill-btn" id="copyCodeBtn" style="padding:8px;">复制进度迁移码</button>
       </div>
-      <textarea class="sync-textarea" id="importCodeInput" placeholder="在此粘贴「进度迁移码(JSON)」或每行一个词组的「生词本.txt」内容，再点下方导入..."></textarea>
+      <textarea class="sync-textarea" aria-label="粘贴进度迁移码或生词" id="importCodeInput" placeholder="在此粘贴「进度迁移码(JSON)」或每行一个词组的「生词本.txt」内容，再点下方导入..."></textarea>
       <div class="btn-grid-2">
-        <button class="pill-btn active" id="importCodeBtn" style="padding:8px;">📥 导入粘贴内容（合并）</button>
-        <button class="pill-btn" id="importFileBtn" style="padding:8px;">📂 选择 .json / .txt 导入</button>
+        <button class="pill-btn active" id="importCodeBtn" style="padding:8px;">合并粘贴的内容</button>
+        <button class="pill-btn" id="importFileBtn" style="padding:8px;">选择文件导入</button>
       </div>
       <input type="file" id="importFileInput" accept=".json,.txt,application/json,text/plain" style="display:none">
       <div class="small-note">提示：支持导入 <b>.json 完整备份</b>（恢复已斩+复习计划+生词本），也兼容旧版迁移码与 <b>生词本 .txt</b>。已斩与复习计划仅作用于当前模式，生词本在本词书的学习/速刷模式间共用。</div>
     </div>
 
-    <h4>⚡ 快速补录旧进度（按考频前 N 条批量设为已斩）</h4>
+    <h4>快速补录旧进度（按考频前 N 条批量设为已斩）</h4>
     <div class="sync-box">
       <div class="row-between" style="flex-wrap:wrap;">
-        <span style="font-size:13px;">将当前版本前 <input type="number" class="num-input" id="bulkKnownCount" min="1" max="689" placeholder="如 100"> 条设为已斩</span>
-        <button class="pill-btn active" id="applyBulkKnownBtn" style="padding:6px 12px;">✅ 确认补录</button>
+        <span style="font-size:13px;">将当前版本前 <input type="number" class="num-input" aria-label="补录数量" id="bulkKnownCount" min="1" max="689" placeholder="如 100"> 条设为已斩</span>
+        <button class="pill-btn active" id="applyBulkKnownBtn" style="padding:6px 12px;">确认补录</button>
       </div>
       <label class="small-note" style="display:flex;align-items:center;gap:6px;cursor:pointer;">
         <input type="checkbox" id="bulkSkipStarChk" checked>
-        <span>自动跳过已在「⭐ 生词本」里的词组（推荐）</span>
+        <span>自动跳过已在「生词本」里的词组（推荐）</span>
       </label>
     </div>
 
     <div class="setting-row" style="border-bottom:none; padding-top:14px; padding-bottom:0;">
-      <button class="pill-btn active" id="copyToOtherModeBtn" type="button" style="width:100%; padding:10px 12px;">🔁 将当前进度复制到速刷模式</button>
+      <button class="pill-btn active" id="copyToOtherModeBtn" type="button" style="width:100%; padding:10px 12px;">将当前进度复制到速刷模式</button>
     </div>
 
     <div class="setting-row" style="border-bottom:none; padding-top:10px; gap:10px;">
-      <button class="pill-btn" id="exportBtn" style="flex:1; padding:9px;">📝 仅导出纯生词(.txt)</button>
-      <button class="pill-btn" id="resetBtn" style="flex:1; padding:9px; color:var(--red);">🗑️ 清空当前模式记录</button>
+      <button class="pill-btn" id="exportBtn" style="flex:1; padding:9px;">导出生词 TXT</button>
+      <button class="pill-btn" id="resetBtn" style="flex:1; padding:9px; color:var(--red);">清空当前模式记录</button>
     </div>
   </div>
 </div>
@@ -4232,13 +4233,13 @@
 <div class="plan-overlay" id="bookModal" aria-hidden="true">
   <div class="plan-shell" role="dialog" aria-modal="true" aria-labelledby="planPageTitle">
     <header class="plan-header">
-      <button class="plan-back-btn" id="closeBookModalBtn" type="button" title="返回首桌面" aria-label="返回首桌面">←</button>
-      <h2 class="plan-title" id="planPageTitle">计划</h2>
+      <button class="plan-back-btn" id="closeBookModalBtn" type="button" title="返回首页" aria-label="返回首页">←</button>
+      <h2 class="plan-title" id="planPageTitle">词书与计划</h2>
     </header>
 
     <section class="plan-main-card">
       <div class="plan-book-track" id="planBookTrack" aria-label="已添加词书列表"></div>
-      <div class="plan-swipe-hint">← 左右滑动查看词书与添加按钮 →</div>
+      <div class="plan-swipe-hint">左右滑动切换词书</div>
 
       <button class="plan-browse-row" id="bookBrowseListBtn" type="button">
         <span class="plan-browse-label">浏览词表</span>
@@ -4256,19 +4257,19 @@
       </div>
 
       <div class="plan-card-footer">
-        <span class="plan-footer-left" id="planModeFooterLabel">每日自由学</span>
+        <span class="plan-footer-left" id="planModeFooterLabel">自由学习</span>
         <button class="plan-footer-action" id="openPlanTargetBtn" type="button">制定计划</button>
       </div>
     </section>
 
     <section class="book-mode-card" aria-label="背词模式切换">
       <div class="book-mode-seg" id="bookModeSwitch">
-        <button class="book-mode-btn active" data-mode="learn" type="button">📖 学习模式</button>
-        <button class="book-mode-btn" data-mode="speed" type="button">⚡ 速刷模式</button>
+        <button class="book-mode-btn active" data-mode="learn" type="button">学习模式</button>
+        <button class="book-mode-btn" data-mode="speed" type="button">速刷模式</button>
       </div>
       <div class="book-mode-hint">
-        <span id="bookModeHintText">10 词小组两关精学（英译中 → 中译英）+ 动态多轮复习</span>
-        <span class="book-mode-iso">双模式进度独立</span>
+        <span id="bookModeHintText">每组 10 个，先看英文，再回想英文</span>
+        <span class="book-mode-iso">两种模式分别保存进度</span>
       </div>
     </section>
 
@@ -4343,7 +4344,8 @@
     <div class="small-note" style="text-align:center;margin-top:8px;">支持 JPG / PNG / WebP，导入后自动居中裁剪为圆形并保存在本地</div>
   </div>
 </div>
-<script src="./themes.js?v=43"></script>
+<script src="./themes.js?v=45"></script>
+<script src="./study45.js?v=45"></script>
 <script>
 const IS_PHRASE = true;
 const SINGLE_DATASET = true;
@@ -4810,6 +4812,7 @@ const DATA = {
   else delete initCursors[STAR_CURSOR_KEY];
 
   const state = {
+    study45: APP_MODE === 'learn' ? saved.study45 || null : null,
     ds: 'full',
     view: saved.view || 'card',
     group: 'all',
@@ -4867,6 +4870,7 @@ const DATA = {
   let receivingProgress = false;
 
   function clearCardHistory() {
+    flow?.reset();
     historyStack = [];
     learnHistoryStack = [];
     singleBatchHistoryStack = [];
@@ -4893,6 +4897,7 @@ const DATA = {
       state.srs = incoming.srs || {};
       state.cursors = incoming.cursors || {};
       state.learnBatch = incoming.learnBatch || null;
+      state.study45 = incoming.study45 || null;
       state.speedBatch = incoming.speedBatch || null;
       state.reviewBatch = incoming.reviewBatch || null;
       state.dailyLearned = incoming.dailyLearned || null;
@@ -4950,6 +4955,7 @@ const DATA = {
         cursors: state.cursors,
         srs: state.srs,
         checkins: state.checkins,
+        study45: APP_MODE === 'learn' ? state.study45 : undefined,
         learnBatch: state.learnBatch,
         speedBatch: state.speedBatch,
         reviewBatch: state.reviewBatch,
@@ -4985,6 +4991,8 @@ const DATA = {
             localInitTs = obj._ts;
             if (obj._ts > lastPersistTs) lastPersistTs = obj._ts;
             state.known = (obj.known && typeof obj.known === 'object') ? Object.assign({}, obj.known) : {};
+            flow?.reset();
+            state.study45 = obj.study45 || null;
             state.srs = (obj.srs && typeof obj.srs === 'object') ? JSON.parse(JSON.stringify(obj.srs)) : {};
             state.dailyLearned = (obj.dailyLearned && typeof obj.dailyLearned === 'object' && obj.dailyLearned.date === getTodayStr())
               ? {
@@ -5058,6 +5066,17 @@ const DATA = {
   let learnHistoryStack = [];
   let singleBatchHistoryStack = [];
   let reviewHistoryStack = [];
+  const flow = APP_MODE === 'learn' ? window.VocabStudy45.connect({
+    state, DICT, EXP, WORD_TO_ENTRY, UNIT, IS_PHRASE, getTodayStr, addDaysStr,
+    persist, getTodayLearnedCount, getTodayGoalTotal, recordLearnedToday, ensureDailyBucket,
+    getDueReviewWords, getNextUpcomingReviewInfo, getBaseSlice, isTodayGoalReached,
+    isReviewActive, isLearnTwoStageActive, render, rebuildDeck, showCover, enterStudy,
+    updateDetailStarUI, renderExpansions, formatMeaningHtml, highlightTargetInSentence,
+    speakWord, showToast, esc, stopAudio: () => {
+      pendingInitialSpeak = null; currentAudio?.pause(); currentAudio = null;
+      if ('speechSynthesis' in window) speechSynthesis.cancel();
+    }
+  }) : null;
 
   function isLearnTwoStageActive() {
     return currentScreen === 'study' && sessionMode === 'learn' && APP_MODE === 'learn' && state.view === 'card' && state.filter === 'todo';
@@ -5137,6 +5156,7 @@ const DATA = {
       }
     }
 
+    if (flow) { state.reviewBatch = null; return null; }
     const dueWords = getDueReviewWords();
     if (dueWords.length === 0) {
       state.reviewBatch = null;
@@ -5384,10 +5404,13 @@ const DATA = {
   function formatEstimatedFinishDate(dailyCount, remainCount) {
     if (remainCount <= 0) return '已全部学完 🎉';
     const perDay = Math.max(10, parseInt(dailyCount, 10) || 10);
-    const daysNeeded = Math.max(1, Math.ceil(remainCount / perDay));
+    // Today can still contribute the unused part of this daily quota.
+    const limit = perDay === state.dailyTarget ? getTodayGoalTotal() : perDay;
+    const todaySlots = Math.max(0, limit - getTodayLearnedCount());
+    const daysNeeded = Math.ceil(Math.max(0, remainCount - todaySlots) / perDay);
     const dt = new Date();
     dt.setDate(dt.getDate() + daysNeeded);
-    return dt.getFullYear() + '年' + (dt.getMonth() + 1) + '月' + dt.getDate() + '日 学完';
+    return dt.getFullYear() + '年' + (dt.getMonth() + 1) + '月' + dt.getDate() + '日预计学完';
   }
 
   // ==================== LEARN 2-STAGE MICRO-GROUP ENGINE (10 words/batch) ====================
@@ -5424,6 +5447,14 @@ const DATA = {
   }
 
   function ensureLearnBatch() {
+    if (flow && !state.learnBatch) return null;
+    const oldGroup = state.learnBatch;
+    if (flow && oldGroup.stage===1 && oldGroup.round===1 && oldGroup.words?.length &&
+        oldGroup.words.length===oldGroup.queue?.length && oldGroup.words.every((w,i)=>oldGroup.queue[i]===w) &&
+        !oldGroup.retryQueue?.length && !oldGroup.passedStage1?.length && !oldGroup.passedStage2?.length &&
+        !Object.keys(oldGroup.firstHard||{}).length && !Object.keys(oldGroup.firstFuzzy||{}).length) {
+      state.learnBatch = null; return null;
+    }
     if (isTodayGoalReached()) {
       state.learnBatch = null;
       return null;
@@ -5485,6 +5516,7 @@ const DATA = {
     const goal = getTodayGoalTotal();
     const remToday = goal > 0 ? Math.max(1, goal - getTodayLearnedCount()) : 10;
     const batchSize = Math.min(10, remToday);
+    if (flow) { state.learnBatch = null; persist(); return null; }
     const batchWords = todoWords.slice(0, batchSize);
     state.learnBatch = {
       group: state.group,
@@ -5621,6 +5653,7 @@ const DATA = {
   }
 
   function getCurrentCardEntry() {
+    if (flow?.active()) return flow.entry();
     if (isReviewActive()) {
       const b = state.reviewBatch;
       const w = (b && b.queue && b.queue.length > 0) ? b.queue[0] : null;
@@ -5712,9 +5745,15 @@ const DATA = {
 
     document.getElementById('coverLearnNum').textContent = todayGoal > 0 ? todayLeft : remainLearn;
     document.getElementById('coverReviewNum').textContent = dueCnt;
+    window.VocabUI?.summary?.({
+      today, checked, streak, dates:state.checkins, total, knownCnt, todayDone,
+      todayGoal, todayLeft, dueCnt, unit:UNIT
+    });
   }
 
   function showCover() {
+    flow?.reset();
+    flow?.hide();
     if (typeof flushPendingDetailDecision === 'function') flushPendingDetailDecision(true);
     currentScreen = 'cover';
     if (currentAudio) { try { currentAudio.pause(); } catch {} }
@@ -5725,6 +5764,7 @@ const DATA = {
   }
 
   function enterStudy(mode, opts) {
+    flow?.reset();
     opts = opts || {};
     currentScreen = 'study';
     sessionMode = mode; // 'learn' | 'review'
@@ -6207,7 +6247,7 @@ const DATA = {
         '<div class="ex-list">' +
         exList.map(([en, cn, isExam]) =>
           '<div class="ex-item" data-speak="' + esc(en) + '">' +
-            '<div class="ex-en">' + (isExam ? '<span class="exam-badge">真题</span>' : '') + highlightTargetInSentence(en, word) + '<span class="ex-speak-ic">🔊</span></div>' +
+            '<div class="ex-en">' + (isExam ? '<span class="exam-badge">真题</span>' : '') + highlightTargetInSentence(en, word) + '<span class="ex-speak-ic">' + (window.VocabUI?.speaker || '') + '</span></div>' +
             '<div class="ex-cn">' + esc(cn) + '</div>' +
           '</div>'
         ).join('') +
@@ -6298,6 +6338,7 @@ const DATA = {
 
     mount.innerHTML = html;
     mount.querySelectorAll('[data-speak]').forEach(el => {
+      window.VocabUI?.keyboardButton(el);
       el.addEventListener('click', (e) => {
         e.stopPropagation();
         speakWord(el.getAttribute('data-speak'), { control: el });
@@ -6394,6 +6435,7 @@ const DATA = {
 
 
   function speakCurrentCardIfAuto(isInitialEntry) {
+    if (flow?.active()) return flow.play(false);
     if (!state.autoSpeak || currentScreen !== 'study' || state.view !== 'card') return;
     // Never auto-speak English during Stage 2 Chinese-only prompt!
     if (isLearnTwoStageActive() && state.learnBatch && state.learnBatch.stage === 2 && state.phase === 'recall') {
@@ -6406,6 +6448,7 @@ const DATA = {
   }
 
   function renderStageBanner() {
+    if (flow?.active()) return;
     const banner = document.getElementById('stageBanner');
     const pill = document.getElementById('stagePill');
     const desc = document.getElementById('stageDesc');
@@ -6444,10 +6487,10 @@ const DATA = {
       banner.classList.add('show');
       if (b.stage === 1) {
         pill.className = 'stage-pill';
-        pill.textContent = '第一关 · 第' + b.round + '轮';
+        pill.textContent = '旧组 · 第一关';
       } else {
         pill.className = 'stage-pill stage2';
-        pill.textContent = '第二关 · 中译英';
+        pill.textContent = '旧组 · 中译英';
       }
       const goalNow = getTodayGoalTotal();
       desc.textContent = goalNow > 0
@@ -6554,8 +6597,8 @@ const DATA = {
       if (state.phase === 'recall') {
         bar.innerHTML =
           (showPrevBtn ? '<button class="act-btn btn-undo" id="prevBtn" title="撤销上一步">↩</button>' : '') +
-          '<button class="act-btn btn-check-no" id="s2NoBtn" aria-label="不会/选错了">×</button>' +
-          '<button class="act-btn btn-check-yes" id="s2YesBtn" aria-label="想起来了/会">√</button>';
+          '<button class="act-btn btn-check-no" id="s2NoBtn" aria-label="不会，重学">重学</button>' +
+          '<button class="act-btn btn-check-yes" id="s2YesBtn" aria-label="想起来了，核对答案">核对答案</button>';
         if (showPrevBtn) document.getElementById('prevBtn').addEventListener('click', stepPrev);
         document.getElementById('s2NoBtn').addEventListener('click', onStage2No);
         document.getElementById('s2YesBtn').addEventListener('click', onStage2Yes);
@@ -6708,6 +6751,8 @@ const DATA = {
   }
 
   function renderCard() {
+    if (flow?.active()) return flow.draw();
+    flow?.hide();
     const recallEl = document.getElementById('recallView');
     const detailEl = document.getElementById('detailView');
     const clearEl = document.getElementById('clearBox');
@@ -6750,7 +6795,7 @@ const DATA = {
       if (isReviewActive()) {
         const up = getNextUpcomingReviewInfo();
         iconEl.textContent = '🎉';
-        titleEl.textContent = '今日复习已全部清空！';
+        titleEl.textContent = '今天没有待复习的词了';
         if (up) {
           const dayTxt = up.days === 1 ? '明天' : (up.days + ' 天后 (' + up.date + ')');
           subEl.textContent = '下一次复习将在 ' + dayTxt + ' 触发（届时 ' + up.count + ' ' + UNIT + '到期）。';
@@ -6763,7 +6808,7 @@ const DATA = {
       } else if (state.filter === 'star') {
         iconEl.textContent = '✨';
         titleEl.textContent = '生词本已清空';
-        subEl.textContent = '在详情页点击右上角五角星 ★，即可将重点' + ITEM_NAME + '加入生词本。';
+        subEl.textContent = '点词义详情右上角的星标，即可将重点' + ITEM_NAME + '加入生词本。';
       } else if (state.filter === 'known') {
         iconEl.textContent = '🚀';
         titleEl.textContent = '还没有已斩' + ITEM_NAME;
@@ -6793,8 +6838,8 @@ const DATA = {
         } else {
           iconEl.textContent = '🏆';
           titleEl.textContent = '全本词书已学完！';
-          subEl.textContent = '当前词库所有高频' + ITEM_NAME + '已全部过关，可返回首桌面去「Review 复习」或查看「生词本」。';
-          ctaBtn.textContent = '返回首桌面';
+          subEl.textContent = '当前词库所有高频' + ITEM_NAME + '已全部过关，可返回首页去「Review 复习」或查看「生词本」。';
+          ctaBtn.textContent = '返回首页';
           ctaBtn.style.display = 'inline-block';
           ctaBtn.onclick = showCover;
         }
@@ -6895,7 +6940,7 @@ const DATA = {
         s2Wrap.style.display = 'block';
         document.getElementById('stage2Cat').textContent = IS_PHRASE ? (phone || '高频词组') : ('考频 #' + entry.rank);
         document.getElementById('stage2Meaning').innerHTML = formatMeaningHtml(meaning);
-        hintEl.textContent = '在脑中回想英文后，点下方「×」重学或「√」核对详情';
+        hintEl.textContent = '先回想英文，再选择重学或核对答案';
       } else {
         enWrap.style.display = 'flex';
         s2Wrap.style.display = 'none';
@@ -6913,7 +6958,7 @@ const DATA = {
         } else {
           exWrap.classList.remove('show');
         }
-        hintEl.textContent = '点击下方「不认识 / 模糊 / 认识」或左右滑动';
+        hintEl.textContent = '左滑不认识，右滑认识';
       }
     } else {
       recallEl.style.display = 'none';
@@ -7268,7 +7313,7 @@ const DATA = {
             toastMsg = '🏆 本组 ' + finishedCount + ' ' + UNIT + '过关，全词库已完成！';
           } else {
             ensureSpeedBatch();
-            toastMsg = '✅ 本组 ' + finishedCount + ' ' + UNIT + '全部过关！开始下一组';
+            toastMsg = '本组 ' + finishedCount + ' ' + UNIT + '全部过关！开始下一组';
           }
           resetCardPhase();
           if (!silent) {
@@ -7306,7 +7351,7 @@ const DATA = {
             if (wrapped) {
               toastMsg = '🎉 整本生词本已刷完一轮！从第 1 位开始新一轮';
             } else {
-              toastMsg = '✅ 本组 ' + finishedCount + ' ' + UNIT + '全部过关！开始下一组（第 ' + (nextStartIdx + 1) + '–' + (nextStartIdx + nextB.words.length) + ' 位）';
+              toastMsg = '本组 ' + finishedCount + ' ' + UNIT + '全部过关！开始下一组（第 ' + (nextStartIdx + 1) + '–' + (nextStartIdx + nextB.words.length) + ' 位）';
             }
           }
           resetCardPhase();
@@ -7382,11 +7427,11 @@ const DATA = {
         state.reviewBatch = null;
         persist();
         const nextB = ensureReviewBatch();
-        if (nextB) {
+        if (nextB || (flow && getTotalDueReviewCount())) {
           const remTotal = getTotalDueReviewCount();
-          toastMsg = '✅ 本组 ' + finishedCount + ' ' + UNIT + '复习过关！开始下一组（今日剩余 ' + remTotal + ' ' + UNIT + '）';
+          toastMsg = '本组 ' + finishedCount + ' ' + UNIT + '复习过关！开始下一组（今日剩余 ' + remTotal + ' ' + UNIT + '）';
         } else {
-          toastMsg = '🎉 今日复习已全部清空！';
+          toastMsg = '🎉 今天没有待复习的词了';
         }
         resetCardPhase();
         if (!silent) {
@@ -7514,7 +7559,7 @@ const DATA = {
         b.round = 1;
         b.queue = b.retryQueue.slice();
         b.retryQueue = [];
-        toastMsg = '🔁 ' + b.queue.length + ' ' + UNIT + '未通过第二关，已回到第一关重新开始';
+        toastMsg = '' + b.queue.length + ' ' + UNIT + '未通过第二关，已回到第一关重新开始';
       } else {
         // Entire 10-word micro-group passed BOTH stages!
         let tomorrowCnt = 0;
@@ -7543,7 +7588,7 @@ const DATA = {
           toastMsg = '🏆 本组 ' + finishedCount + ' ' + UNIT + '通关，全词库已完成！';
         } else {
           ensureLearnBatch();
-          toastMsg = '✅ 本组 ' + finishedCount + ' ' + UNIT + '两关全过！' + (tomorrowCnt > 0 ? ('其中 ' + tomorrowCnt + ' ' + UNIT + '已排入明天复习') : '开始下一小组');
+          toastMsg = '本组 ' + finishedCount + ' ' + UNIT + '两关全过！' + (tomorrowCnt > 0 ? ('其中 ' + tomorrowCnt + ' ' + UNIT + '已排入明天复习') : '开始下一小组');
         }
 
         resetCardPhase();
@@ -7875,7 +7920,7 @@ const DATA = {
     const allBtn = document.getElementById('batchSelectAllBtn');
     allBtn.textContent = (activeDeck.length > 0 && cnt === activeDeck.length) ? '取消全选' : '全选';
     const pinTopBtn = document.getElementById('batchPinTopBtn');
-    pinTopBtn.textContent = '⬆️ 置顶 (' + cnt + ')';
+    pinTopBtn.textContent = '置顶 (' + cnt + ')';
     pinTopBtn.disabled = cnt === 0;
     const unstarBtn = document.getElementById('batchUnstarBtn');
     unstarBtn.textContent = '移出 (' + cnt + ')';
@@ -8061,11 +8106,11 @@ const DATA = {
       const infoEl = document.getElementById('starEditInfo');
       infoEl.textContent = batchMode
         ? '点序号直达指定位 · 拖 ≡ 微调'
-        : ('⭐ 全部生词共 ' + activeDeck.length + ' ' + UNIT);
+        : ('全部生词共 ' + activeDeck.length + ' ' + UNIT);
       document.getElementById('showAllStarsBtn').style.display = 'none';
       const toggleBtn = document.getElementById('toggleBatchBtn');
       toggleBtn.classList.toggle('active', batchMode);
-      toggleBtn.textContent = batchMode ? '完成' : '✏️ 编辑';
+      toggleBtn.textContent = batchMode ? '完成' : '编辑';
       toggleBtn.style.display = activeDeck.length > 0 ? 'inline-block' : 'none';
     } else {
       batchMode = false;
@@ -8099,11 +8144,12 @@ const DATA = {
 
     if (activeDeck.length === 0) {
       if (state.filter === 'star') {
-        container.innerHTML = '<div class="empty-state">生词本里还没有' + ITEM_NAME + ' ✨<br>在详情页点击右上角五角星 ★ 即可加入生词本</div>';
+        container.innerHTML = '<div class="empty-state">'+(window.VocabUI?.star || '')+'<strong>生词本还是空的</strong>点词义详情右上角的星标，就能收藏' + ITEM_NAME + '。<br><button class="clear-cta" type="button">搜索词书</button></div>';
+        container.querySelector('button').onclick = openBookSearch;
       } else if (state.filter === 'known') {
         container.innerHTML = '<div class="empty-state">还没有已斩' + ITEM_NAME + ' ✨<br>去「待背」里开始斩词吧 🚀</div>';
       } else {
-        container.innerHTML = '<div class="empty-state">当前列表暂无' + ITEM_NAME + ' ✨<br>可返回首桌面或使用顶部搜索查词</div>';
+        container.innerHTML = '<div class="empty-state">当前列表暂无' + ITEM_NAME + ' ✨<br>可返回首页或使用顶部搜索查词</div>';
       }
       updateStarJumpBottomBtn(true);
       return;
@@ -8127,8 +8173,8 @@ const DATA = {
       if (!batchMode && !isStarFilter) {
         actionsHtml =
           '<div class="list-actions">' +
-            '<button class="mini-tag' + (isStar ? ' active-star' : '') + '" data-act="star">⭐ 生词</button>' +
-            '<button class="mini-tag' + (isKnown ? ' active-known' : '') + '" data-act="known">✅ 已斩</button>' +
+            '<button class="mini-tag' + (isStar ? ' active-star' : '') + '" data-act="star" aria-pressed="' + !!isStar + '">' + (window.VocabUI?.star || '') + '生词</button>' +
+            '<button class="mini-tag' + (isKnown ? ' active-known' : '') + '" data-act="known" aria-pressed="' + !!isKnown + '">' + (window.VocabUI?.tick || '') + '已斩</button>' +
           '</div>';
       } else if (!batchMode && isStarFilter) {
         actionsHtml =
@@ -8162,7 +8208,7 @@ const DATA = {
                   ? '<button class="star-pos-btn" type="button" title="点击移动到指定位置">第' + (idx + 1) + '位 ↕</button>'
                   : '<span style="font-size:12px;color:var(--text-muted);margin-right:5px">#' + entry.rank + '</span>') +
                 '<span class="list-w">' + esc(word) + '</span>' +
-                '<span class="list-ph">' + esc(phone) + ' 🔊</span>' +
+                '<span class="list-ph">' + esc(phone) + ' ' + (window.VocabUI?.speaker || '') + '</span>' +
               '</div>' +
               '<span class="list-freq">' + freq + '次</span>' +
             '</div>' +
@@ -8211,6 +8257,8 @@ const DATA = {
           toggleSelect();
         });
       } else {
+        window.VocabUI?.keyboardButton(div.querySelector('.word-tap'));
+        window.VocabUI?.keyboardButton(div.querySelector('.list-cn'));
         div.querySelector('.word-tap').addEventListener('click', () => speakWord(word));
         const cnEl = div.querySelector('.list-cn');
         cnEl.addEventListener('click', () => cnEl.classList.toggle('masked'));
@@ -8235,6 +8283,7 @@ const DATA = {
             }
             persist();
             e.currentTarget.classList.toggle('active-star', !!state.star[word]);
+            e.currentTarget.setAttribute('aria-pressed', !!state.star[word]);
             updateCountsOnly();
           });
         }
@@ -8249,6 +8298,7 @@ const DATA = {
             }
             persist();
             e.currentTarget.classList.toggle('active-known', !!state.known[word]);
+            e.currentTarget.setAttribute('aria-pressed', !!state.known[word]);
             updateCountsOnly();
             baseRangeStats.known = totalKnownInDs;
             const pctNow = baseRangeStats.total > 0 ? Math.round((totalKnownInDs / baseRangeStats.total) * 100) : 0;
@@ -8339,7 +8389,8 @@ const DATA = {
     inp.value = searchState.query;
     document.getElementById('bookSearchClearBtn').style.display = searchState.query ? 'inline-flex' : 'none';
     renderBookSearchResults();
-    setTimeout(() => { try { inp.focus(); inp.select(); } catch {} }, 40);
+    inp.focus({preventScroll:true});
+    inp.select();
   }
 
   function closeBookSearch() {
@@ -8476,7 +8527,7 @@ const DATA = {
       if (isKnown) statusBadges += '<span class="status-dot known" style="margin-left:0">已斩</span>';
       if (isStar) {
         const sp = starPosMap.get(m.word);
-        statusBadges += '<span class="status-dot star" style="margin-left:0">⭐ 生词' + (sp ? (' #' + sp) : '') + '</span>';
+        statusBadges += '<span class="status-dot star" style="margin-left:0">生词' + (sp ? (' #' + sp) : '') + '</span>';
       }
 
       div.innerHTML =
@@ -8490,12 +8541,13 @@ const DATA = {
         '</div>' +
         '<div class="search-item-side">' +
           '<span class="list-freq">' + m.freq + '次</span>' +
-          '<button class="search-speak-btn" type="button" title="美式发音" aria-label="美式发音">🔊</button>' +
+          '<button class="search-speak-btn" type="button" title="美式发音" aria-label="美式发音">' + (window.VocabUI?.speaker || '发音') + '</button>' +
         '</div>';
 
+      window.VocabUI?.keyboardButton(div.querySelector('.search-item-main'));
       div.querySelector('.search-speak-btn').addEventListener('click', (e) => {
         e.stopPropagation();
-        speakWord(m.word);
+        speakWord(m.word, {control:e.currentTarget});
       });
       div.addEventListener('click', () => {
         pushSearchHistory(m.word);
@@ -8523,10 +8575,10 @@ const DATA = {
     const chip = document.getElementById('sdStatusChip');
     if (isKnown) {
       chip.className = 'decision-chip easy';
-      chip.textContent = '✅ 已斩';
+      chip.textContent = '已斩';
     } else if (isStar) {
       chip.className = 'decision-chip hard';
-      chip.textContent = '⭐ 生词本';
+      chip.textContent = '生词本';
     } else {
       chip.className = 'decision-chip peek';
       chip.textContent = '待背';
@@ -8534,12 +8586,12 @@ const DATA = {
 
     const knownBtn = document.getElementById('sdToggleKnownBtn');
     knownBtn.classList.toggle('known-active', isKnown);
-    knownBtn.textContent = isKnown ? '✅ 已斩（点击撤销）' : '✅ 标记已斩';
+    knownBtn.textContent = isKnown ? '已斩（点击撤销）' : '标记已斩';
 
     const starBar = document.getElementById('sdStarOrderBar');
     if (isStar) {
       const info = getStarPositionInfo(word);
-      document.getElementById('sdStarPosTxt').textContent = '⭐ 生词本第 ' + info.pos + ' / ' + info.total + ' 位';
+      document.getElementById('sdStarPosTxt').textContent = '生词本第 ' + info.pos + ' / ' + info.total + ' 位';
       document.getElementById('sdMoveStarBtn').style.display = info.total > 1 ? 'inline-block' : 'none';
       starBar.style.display = 'flex';
     } else {
@@ -8684,11 +8736,12 @@ const DATA = {
     const inp = document.getElementById('movePosInput');
     inp.max = String(info.total);
     inp.value = String(info.pos);
-    document.getElementById('movePosBottomBtn').textContent = '⬇️ 移到末尾（第 ' + info.total + ' 位）';
+    document.getElementById('movePosBottomBtn').textContent = '移到末尾（第 ' + info.total + ' 位）';
     const modalEl = document.getElementById('movePosModal');
     modalEl.classList.add('open');
     modalEl.setAttribute('aria-hidden', 'false');
-    setTimeout(() => { try { inp.focus(); inp.select(); } catch {} }, 40);
+    inp.focus({preventScroll:true});
+    inp.select();
   }
 
   function closeMovePosModal() {
@@ -8998,7 +9051,7 @@ const DATA = {
       state.checkins[today] = 1;
       syncSharedCheckins(state.checkins);
       persist();
-      showToast('✨ 今日签到成功！已连续打卡 ' + calcCheckinStreak() + ' 天');
+      showToast('签到成功，已连续打卡 ' + calcCheckinStreak() + ' 天');
       checkinBtn.classList.add('vanishing');
       setTimeout(() => {
         renderCover();
@@ -9207,40 +9260,28 @@ const DATA = {
       btn.className = 'plan-book-item' + (book.id === CURRENT_BOOK_KEY ? ' active' : '');
       btn.dataset.book = book.id;
       btn.title = book.title;
+      btn.setAttribute('aria-pressed', book.id === CURRENT_BOOK_KEY);
       btn.setAttribute('aria-label', book.title + (book.id === CURRENT_BOOK_KEY ? '（当前在背）' : ''));
       btn.innerHTML =
         '<img src="' + book.cover + '" alt="' + book.title + '">' +
         (book.id === CURRENT_BOOK_KEY ? '<span class="plan-book-active-pill">在背</span>' : '');
+      window.VocabUI?.bookCover(btn,book);
       btn.addEventListener('click', () => selectBookAndMode(book.id, APP_MODE));
       track.appendChild(btn);
     }
-    // '+' Add button is ALWAYS placed at the very end (far right) of all added books
-    const addBtn = document.createElement('button');
-    addBtn.type = 'button';
-    addBtn.id = 'planAddBookBtn';
-    addBtn.className = 'plan-add-card';
-    addBtn.title = '添加新词书';
-    addBtn.setAttribute('aria-label', '添加新词书');
-    addBtn.innerHTML =
-      '<svg viewBox="0 0 24 24" width="34" height="34" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" aria-hidden="true">' +
-        '<path d="M12 5v14M5 12h14"></path>' +
-      '</svg>';
-    addBtn.addEventListener('click', () => {
-      showToast('新词书扩充位已就绪，后续添加词书将依次排在左侧 ✨');
-    });
-    track.appendChild(addBtn);
   }
 
   function renderBookModal() {
     renderPlanBooksTrack();
     document.querySelectorAll('#bookModeSwitch .book-mode-btn').forEach(b => {
       b.classList.toggle('active', b.dataset.mode === APP_MODE);
+      b.setAttribute('aria-pressed', b.dataset.mode === APP_MODE);
     });
     document.getElementById('bookModeHintText').textContent = APP_MODE === 'learn'
-      ? '10 词小组两关精学（英译中 → 中译英）+ 动态多轮复习'
-      : '10 词小组单关速刷（错词本组末巩固）+ 动态多轮复习';
+      ? '每组 10 个，先英译中，再中译英'
+      : '每组 10 个，组末再练错词';
     document.getElementById('planModeFooterLabel').textContent =
-      state.dailyTarget > 0 ? ('每日新学' + state.dailyTarget + UNIT) : '每日自由学';
+      state.dailyTarget > 0 ? ('每日新学' + state.dailyTarget + UNIT) : '自由学习';
 
     const today = getTodayStr();
     const curBook = PLAN_BOOKS.find(b => b.id === CURRENT_BOOK_KEY) || PLAN_BOOKS[0];
@@ -9294,13 +9335,16 @@ const DATA = {
       div.className = 'plan-wheel-item';
       div.dataset.val = String(n);
       div.setAttribute('role', 'option');
+      div.id = 'dailyGoal' + n;
       div.innerHTML = '<span class="pw-num">' + n + '</span><span class="pw-unit">' + UNIT + '</span>';
       div.addEventListener('click', () => {
         wheelFreeChosen = false;
         syncPlanFreeToggleUI();
         const idx = PLAN_TARGET_OPTIONS.indexOf(n);
         if (idx >= 0) {
-          planWheelListEl.scrollTo({ top: idx * WHEEL_ITEM_H, behavior: 'smooth' });
+          // A confirmation on the next tap must read the selected row, even during scrolling.
+          clearTimeout(wheelScrollTimer);
+          planWheelListEl.scrollTo({ top: idx * WHEEL_ITEM_H, behavior: 'instant' });
           wheelSelectedVal = n;
           updatePlanWheelVisuals();
         }
@@ -9313,6 +9357,7 @@ const DATA = {
   function updatePlanWheelVisuals() {
     const idx = Math.max(0, Math.min(PLAN_TARGET_OPTIONS.length - 1, Math.round(planWheelListEl.scrollTop / WHEEL_ITEM_H)));
     wheelSelectedVal = PLAN_TARGET_OPTIONS[idx];
+    planWheelListEl.setAttribute('aria-activedescendant','dailyGoal'+wheelSelectedVal);
     const items = planWheelListEl.children;
     for (let i = 0; i < items.length; i++) {
       const d = Math.abs(i - idx);
@@ -9330,8 +9375,18 @@ const DATA = {
     planWheelCardEl.classList.toggle('dimmed', wheelFreeChosen);
   }
 
+  planWheelListEl.tabIndex = 0;
+  planWheelListEl.addEventListener('keydown', e => {
+    if (!['ArrowUp','ArrowDown','Home','End'].includes(e.key)) return;
+    e.preventDefault();
+    const idx = PLAN_TARGET_OPTIONS.indexOf(wheelSelectedVal);
+    const to = e.key === 'Home' ? 0 : e.key === 'End' ? PLAN_TARGET_OPTIONS.length - 1
+      : Math.max(0, Math.min(PLAN_TARGET_OPTIONS.length - 1, idx + (e.key === 'ArrowDown' ? 1 : -1)));
+    planWheelListEl.children[to].click();
+  });
   planWheelListEl.addEventListener('scroll', () => {
-    if (wheelFreeChosen) {
+    if (!planTargetModalEl.classList.contains('open')) return;
+    if (wheelFreeChosen && Math.round(planWheelListEl.scrollTop / WHEEL_ITEM_H) !== PLAN_TARGET_OPTIONS.indexOf(wheelSelectedVal)) {
       wheelFreeChosen = false;
       syncPlanFreeToggleUI();
     }
@@ -9358,13 +9413,12 @@ const DATA = {
 
     planTargetModalEl.classList.add('open');
     planTargetModalEl.setAttribute('aria-hidden', 'false');
-    requestAnimationFrame(() => {
-      planWheelListEl.scrollTop = initIdx * WHEEL_ITEM_H;
-      updatePlanWheelVisuals();
-    });
+    planWheelListEl.scrollTop = initIdx * WHEEL_ITEM_H;
+    updatePlanWheelVisuals();
   }
 
   function closePlanTargetModal() {
+    clearTimeout(wheelScrollTimer);
     planTargetModalEl.classList.remove('open');
     planTargetModalEl.setAttribute('aria-hidden', 'true');
   }
@@ -9378,6 +9432,7 @@ const DATA = {
   });
 
   document.getElementById('confirmPlanTargetBtn').addEventListener('click', () => {
+    updatePlanWheelVisuals();
     const nextTarget = wheelFreeChosen ? 0 : wheelSelectedVal;
     if (state.dailyTarget !== nextTarget) {
       state.dailyTarget = nextTarget;
@@ -9387,7 +9442,7 @@ const DATA = {
     closePlanTargetModal();
     renderBookModal();
     renderCover();
-    showToast(nextTarget > 0 ? ('已设定计划：每日新学' + nextTarget + UNIT) : '已切换为「每日自由学」');
+    showToast(nextTarget > 0 ? ('已设定计划：每日新学' + nextTarget + UNIT) : '已切换为「自由学习」');
   });
 
   document.getElementById('bookModeSwitch').addEventListener('click', (e) => {
@@ -9499,6 +9554,7 @@ const DATA = {
 
 
   document.getElementById('modeToggleBtn').addEventListener('click', () => {
+    flow?.reset();
     if (state.view === 'card') flushPendingDetailDecision(true);
     state.view = state.view === 'card' ? 'list' : 'card';
     if (state.view === 'card' && state.filter === 'star' && starOrderDirty) {
@@ -9555,7 +9611,7 @@ const DATA = {
     } else {
       state.star[word] = 1;
       addToStarOrder(word);
-      showToast('已加入「⭐ 生词本」');
+      showToast('已加入「生词本」');
     }
     searchState.modified = true;
     persist();
@@ -9643,7 +9699,7 @@ const DATA = {
       persist();
       updateCountsOnly();
       updateDetailStarUI(word);
-      showToast('已加入「⭐ 生词本」');
+      showToast('已加入「生词本」');
     }
   });
 
@@ -9685,17 +9741,27 @@ const DATA = {
   });
 
   // Swipe gestures on study stage
-  let touchX = 0, touchY = 0;
+  let swipe = null;
   const stageEl = document.getElementById('cardView');
   stageEl.addEventListener('touchstart', e => {
-    touchX = e.changedTouches[0].clientX;
-    touchY = e.changedTouches[0].clientY;
-  }, { passive: true });
+    const t = e.touches[0];
+    swipe = e.touches.length === 1 && t.clientX > 18 && t.clientX < innerWidth - 18
+      ? {id:t.identifier, x:t.clientX, y:t.clientY, phase:state.phase, entry:getCurrentCardEntry()} : null;
+  }, {passive:true});
+  stageEl.addEventListener('touchcancel', () => { swipe = null; }, {passive:true});
+  stageEl.addEventListener('touchmove', e => {
+    if (swipe && (e.touches.length !== 1 || Math.abs(e.touches[0].clientY - swipe.y) > 45)) swipe = null;
+  }, {passive:true});
   stageEl.addEventListener('touchend', e => {
-    if (currentScreen !== 'study' || !getCurrentCardEntry() || spellState.open || searchState.open) return;
-    const dx = e.changedTouches[0].clientX - touchX;
-    const dy = e.changedTouches[0].clientY - touchY;
+    const start = swipe, t = e.changedTouches[0];
+    swipe = null;
+    if (!start || e.touches.length || !t || start.id !== t.identifier || !start.entry ||
+        currentScreen !== 'study' || state.phase !== start.phase || getCurrentCardEntry() !== start.entry ||
+        spellState.open || searchState.open || stageEl.closest('[inert]')) return;
+    const dx = t.clientX - start.x;
+    const dy = t.clientY - start.y;
     if (Math.abs(dx) > 65 && Math.abs(dx) > Math.abs(dy) * 1.5) {
+      if (flow?.active()) return flow.swipe(dx);
       const isStage2 = isLearnTwoStageActive() && state.learnBatch && state.learnBatch.stage === 2;
       if (isStage2) {
         if (state.phase === 'recall') {
@@ -9729,7 +9795,8 @@ const DATA = {
   document.getElementById('listMaskBtn').addEventListener('click', e => {
     state.listMasked = !state.listMasked;
     e.currentTarget.classList.toggle('active', state.listMasked);
-    e.currentTarget.textContent = state.listMasked ? '🙈 遮挡释义' : '👀 显示释义';
+    e.currentTarget.setAttribute('aria-pressed', state.listMasked);
+    e.currentTarget.textContent = state.listMasked ? '遮挡释义' : '显示释义';
     renderList();
   });
 
@@ -9853,7 +9920,7 @@ const DATA = {
     document.getElementById('settingsScopeTag').textContent = MODE_LABEL;
     const copyModeBtn = document.getElementById('copyToOtherModeBtn');
     if (copyModeBtn) {
-      copyModeBtn.textContent = '🔁 将当前进度复制到' + (APP_MODE === 'learn' ? '速刷模式' : '学习模式');
+      copyModeBtn.textContent = '将当前进度复制到' + (APP_MODE === 'learn' ? '速刷模式' : '学习模式');
     }
     const wrap = document.getElementById('statsCalMonthWrap');
     const toggleBtn = document.getElementById('statsStreakToggleBtn');
@@ -9905,7 +9972,7 @@ const DATA = {
     syncStarOrder();
     const starWords = state.starOrder.slice();
     if (starWords.length === 0) {
-      alert('当前生词本为空，在详情页点击右上角五角星 ★ 即可加入生词本！');
+      alert('当前生词本为空，点词义详情右上角的星标 即可加入生词本！');
       return;
     }
     const blob = new Blob([starWords.join('\n')], { type: 'text/plain;charset=utf-8' });
@@ -10051,6 +10118,7 @@ const DATA = {
     return JSON.stringify({
       version: 4,
       book: CURRENT_BOOK_KEY,
+      study45: APP_MODE === 'learn' ? state.study45 : undefined,
       learnBatch: state.learnBatch,
       speedBatch: state.speedBatch,
       reviewBatch: state.reviewBatch,
@@ -10261,6 +10329,7 @@ const DATA = {
           if (APP_MODE === 'learn') state.learnBatch = mergeBackupGroup(state.learnBatch, obj.learnBatch, 'learn');
           else state.speedBatch = mergeBackupGroup(state.speedBatch, obj.speedBatch, 'speed');
           state.reviewBatch = mergeBackupGroup(state.reviewBatch, obj.reviewBatch, 'review', staleReviews);
+          flow?.merge(obj.study45, staleReviews, updatedReviews);
           state.starBatch = mergeBackupGroup(state.starBatch, obj.starBatch, 'star');
         }
         persist();
@@ -10304,7 +10373,7 @@ const DATA = {
     render();
     document.getElementById('importCodeInput').value = '';
     modal.classList.remove('open');
-    showToast('已导入 ' + imported + ' ' + UNIT + '到「⭐ 生词本」' +
+    showToast('已导入 ' + imported + ' ' + UNIT + '到「生词本」' +
       (lines.length > seen.size || seen.size > imported ? '（已去重，仅计新增）' : ''));
   }
 
@@ -10502,6 +10571,8 @@ const DATA = {
     if (confirm('确定要清空「' + MODE_LABEL + ' · ' + BOOK_TITLE + '」的已斩与复习计划，以及本词书共用的生词本记录吗？\n（生词本在学习/速刷模式间共用，会同步清空；不影响另一模式的已斩/复习、其他词书及全局签到记录）')) {
       state.known = {};
       state.star = {};
+      flow?.reset();
+      state.study45 = null;
       state.starOrder = [];
       state.cursors = {};
       state.srs = {};
@@ -10534,6 +10605,7 @@ const DATA = {
 
   // Keyboard shortcuts
   window.addEventListener('keydown', e => {
+    if (e.defaultPrevented || e.isComposing || e.metaKey || e.ctrlKey || e.altKey) return;
     if (planTargetModalEl.classList.contains('open')) {
       if (e.key === 'Escape') { e.preventDefault(); closePlanTargetModal(); }
       return;
@@ -10557,9 +10629,10 @@ const DATA = {
     if (spellState.open) {
       if (e.metaKey || e.ctrlKey || e.altKey) return;
       if (e.key === 'Escape') { e.preventDefault(); closeSpellMode(); return; }
-      if (e.key === 'Enter') { e.preventDefault(); spellSubmit(); return; }
+      if (e.key === 'Enter' && !e.target.closest('button')) { e.preventDefault(); if (!e.repeat) spellSubmit(); return; }
       if (e.key === 'Backspace') { e.preventDefault(); spellBackspace(); return; }
-      if (e.key === 'Tab') { e.preventDefault(); speakWord(spellState.word); return; }
+      if (e.key === 'Tab') return;
+      if (e.target.closest('button') && (e.key === ' ' || e.key === 'Enter')) return;
       if (e.key === ' ') { e.preventDefault(); return; }
       if (/^[a-zA-Z]$/.test(e.key)) { e.preventDefault(); spellTypeChar(e.key); return; }
       return;
@@ -10579,11 +10652,15 @@ const DATA = {
     }
     if (currentScreen !== 'study' || state.view !== 'card' || e.target.tagName === 'INPUT' || e.target.tagName === 'TEXTAREA') return;
     const entry = getCurrentCardEntry();
+    if (e.code === 'Space' && e.target.closest('button:focus-visible,[role=button]:focus-visible')) return;
+    if (['ArrowLeft','ArrowRight','ArrowDown','Space'].includes(e.code)) e.preventDefault();
+    if (e.repeat) return;
     if ((e.key === 'f' || e.key === 'F') && state.phase === 'detail' && entry) {
       e.preventDefault();
       openSpellMode();
       return;
     }
+    if (flow?.active()) return flow.key(e);
     if (!entry) return;
     const isStage2 = isLearnTwoStageActive() && state.learnBatch && state.learnBatch.stage === 2;
     if (isStage2) {
@@ -10625,7 +10702,7 @@ const DATA = {
       else commitCurrentDecision('easy');
     } else if (e.code === 'ArrowDown' || e.key === '2') {
       if (state.phase === 'recall') onChooseFuzzy();
-      else if (state.detailIntent === 'fuzzy') commitCurrentDecision('fuzzy');
+      else if (state.detailIntent === 'fuzzy' || state.detailIntent === 'peek') commitCurrentDecision('fuzzy');
     } else if (e.code === 'ArrowLeft' || e.key === '1') {
       if (state.phase === 'recall') onChooseHard();
       else if (state.detailIntent === 'easy' || state.detailIntent === 'fuzzy') onRegretToHard();
@@ -10643,6 +10720,7 @@ const DATA = {
     const day = getTodayStr();
     if (day !== displayedDay) {
       displayedDay = day;
+      if (flow?.active()) { flow.reset(); render(); }
       ensureDailyBucket();
       pickNextCoverTheme();
       applyCoverThemeToDom();
@@ -10711,7 +10789,13 @@ const DATA = {
   });
 
   // Init: start on Cover Hub!
-  window.VocabUI?.bind(() => { applyTheme(); syncThemePillUI(); });
+  window.VocabUI?.bind(() => { applyTheme(); syncThemePillUI(); }, {
+    listen: (word, control) => speakWord(word, { control }),
+    shuffle: () => {
+      currentCoverTheme = VocabUI.pickCover(getTodayStr(), true);
+      renderCover();
+    }
+  });
   applyTheme();
   renderAvatarUI();
   buildGroupSelect();
@@ -10828,13 +10912,13 @@ const DATA = {
             if (hadSwController) {
               showSwUpdateBanner(false);
             } else if (settingsSwEl) {
-              settingsSwEl.textContent = '✓ 已离线缓存，安装后全屏秒开、断网可用';
+              settingsSwEl.textContent = '已缓存的词书可离线使用';
             }
           }
         });
       });
       if (settingsSwEl && hadSwController && !swUpdateReady) {
-        settingsSwEl.textContent = '✓ 已离线缓存，安装后全屏秒开、断网可用';
+        settingsSwEl.textContent = '已缓存的词书可离线使用';
       }
       // Check for newer version shortly after open
       setTimeout(() => checkSwUpdate(true), 2500);
@@ -10842,7 +10926,8 @@ const DATA = {
       if (settingsSwEl) settingsSwEl.textContent = '全屏秒开，支持添加到手机桌面';
     });
   } else if (settingsSwEl) {
-    settingsSwEl.textContent = '上传到 HTTPS 网址后支持桌面安装与离线秒开';
+    settingsSwEl.textContent = '本地预览，安装功能需使用 HTTPS 或本机服务';
+    if (location.protocol === 'file:') settingsSwEl.closest('.setting-row').hidden = true;
   }
 })();
 </script>

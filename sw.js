@@ -1,4 +1,4 @@
-const CACHE_NAME = 'cet4-pwa-v43';
+const CACHE_NAME = 'cet4-pwa-v45';
 const BG_CACHE_NAME = 'cet4-bg-v1';
 const SCOPE = self.registration.scope;
 const BOOKS = new Map([
@@ -9,7 +9,8 @@ const BOOKS = new Map([
   ['kaoyan-words.html', '考研大纲单词']
 ]);
 const ASSETS = [
-  'manifest.json?v=38', 'icon-e-192.png', 'icon-e-512.png', 'bg/bg-01.jpg',
+  'newsreader.woff2', 'newsreader-italic.woff2',
+  'manifest.json?v=45', 'journal-192.png', 'journal-512.png', 'bg/bg-01.jpg',
   'avatar-ox.jpg', 'avatar-elephant.jpg', 'avatar-bird.jpg', 'avatar-dog.jpg',
   'cover-words.jpg', 'cover-phrases.jpg', 'cover-cet6-words.jpg',
   'cover-cet6-phrases.jpg', 'cover-kaoyan-words.jpg'
@@ -45,7 +46,7 @@ async function install() {
   }
   const updating = !!self.registration.active;
   await Promise.all([
-    cache.addAll(['themes.css?v=41', 'themes.js?v=43'].map(path => new Request(path, { cache: 'no-cache' }))),
+    cache.addAll(['themes.css?v=45', 'themes.js?v=45', 'study45.js?v=45', 'study45.css?v=45'].map(path => new Request(path, { cache: 'no-cache' }))),
     cache.add(new Request('index.html', { cache: 'no-cache' })),
     ...Array.from(books, async ([name, url]) => {
       const response = await fetch(url, { cache: updating ? 'no-cache' : 'default' });
@@ -94,7 +95,9 @@ async function offlineBook(cache) {
   const links = names.map(name => '<p><a href="./' + name + '">' + BOOKS.get(name) + '</a></p>').join('');
   return new Response('<!doctype html><html lang="zh-CN"><meta charset="utf-8">' +
     '<meta name="viewport" content="width=device-width,initial-scale=1"><title>就背单词</title>' +
-    '<p>这本词书尚未缓存，请联网后刷新。</p>' + (links ? '<p>已缓存的词书</p>' + links : '') + '</html>',
+    '<style>body{margin:12vh auto;padding:0 26px;max-width:440px;background:#f5f7f2;color:#19352f;font:16px/1.65 system-ui,sans-serif}img{border-radius:14px}h1{font-size:24px;margin:16px 0 4px}p{margin:0 0 10px}h2{font-size:16px;margin-top:32px}a{display:block;padding:12px 18px;background:#e1ede6;color:#095849;text-decoration:none;border-radius:12px}button{padding:12px 24px;font:inherit;background:#105e51;color:white;border:0;border-radius:12px;cursor:pointer}</style>' +
+    '<main><img src="./journal-192.png" alt="就背单词" width="54" height="54"><h1>这本词书尚未缓存</h1><p>联网后重新打开，即可下载到设备。</p><button onclick="location.reload()">重新加载</button>' +
+    (links ? '<h2>已缓存的词书</h2>' + links : '') + '</main></html>',
     { status: 503, headers: { 'Content-Type': 'text/html; charset=utf-8' } });
 }
 
