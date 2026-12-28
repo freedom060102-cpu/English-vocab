@@ -298,12 +298,21 @@ function connect({state, DICT, EXP, WORD_TO_ENTRY:book, UNIT, IS_PHRASE, getToda
     if (!isMap(incoming)) return;
     const useCheckpoint = (key,label) => {
       const local=data[key], next=incoming[key];
-      if (!isMap(next)) return false;
+      if (!isMap(next) || !Number.isSafeInteger(next.count) || next.count < 0) return false;
+      const isLearn = key === 'learn';
+      const queue = isLearn ? next.q : next.queue;
+      if (!Array.isArray(queue) || (isLearn && (queue.length !== 4 || !queue.every(Array.isArray)))) return false;
+      const words = isLearn ? queue.flat() : queue.map(card => card?.word);
+      if (!words.every(validWord) || new Set(words).size !== words.length) return false;
       if (!local?.count) return true;
-      if (!Number.isSafeInteger(next.count) || next.count<=local.count || next.date!==today()) return false;
-      const queue=key==='learn' ? next.q : next.queue;
-      if (!Array.isArray(queue) || (key==='learn' && (queue.length!==4 || !queue.every(Array.isArray)))) return false;
-      return confirm(label+'有两个答题进度。使用备份中的进度吗？\n本机已答 '+local.count+' 题，备份已答 '+next.count+' 题。\n确定使用备份，取消保留本机答题进度。已斩和生词仍会合并。');
+      if (!next.count) return false;
+      // Equal totals do not imply identical answers. Compare the actual work,
+      // ignoring transient UI flags and response time measurements.
+      const checkpoint = s => JSON.stringify(isLearn
+        ? [s.q,s.missed,s.hints,s.done]
+        : [s.queue,s.paths,s.done]);
+      if (checkpoint(local) === checkpoint(next)) return false;
+      return confirm(label+'有两个不同的答题进度。使用备份中的进度吗？\n本机已答 '+local.count+' 题，备份'+(validDay(next.date)?'（'+next.date+'）':'')+'已答 '+next.count+' 题。\n确定使用备份，取消保留本机答题进度。已斩和生词仍会合并。');
     };
     if (useCheckpoint('learn','新学')) data.learn=clone(incoming.learn);
     if (useCheckpoint('review','复习')) {
@@ -341,7 +350,7 @@ function connect({state, DICT, EXP, WORD_TO_ENTRY:book, UNIT, IS_PHRASE, getToda
 
   function prepareReview(data) {
     const s = isMap(data.review) ? data.review : {};
-    const dueSet = new Set(due().filter(w=>!state.srs[w]?.markedFamiliar));
+    const dueSet = new Set(due());
     const queue=[], paths=Object.create(null);
     // 恢复每个词的题型，忽略备份内不合法的半途路径。未完成的词仍保留到期日。
     const add = word => {
@@ -683,5 +692,19 @@ function connect({state, DICT, EXP, WORD_TO_ENTRY:book, UNIT, IS_PHRASE, getToda
   return {reset,hide,active,draw,entry,play,key,swipe,merge};
 }
 
-window.VocabStudy45 = {connect, reviewRecords};
+// Replay only valid unfinished paths before translating a review to speed mode.
+function pendingGrade(word, turns) {
+  if (!Array.isArray(turns) || !turns.length) return null;
+  let s = beginReview([word]);
+  try {
+    for (const t of turns) {
+      if (t.word !== word || t.stage !== s.queue[0]?.stage ||
+          typeof (t.corrected ?? false) !== 'boolean') return null;
+      s = answerReview(s, t.answer, t.corrected);
+    }
+  } catch { return null; }
+  if (!s.queue.length) return null;
+  return turns[0].corrected || turns[0].answer === 'forgot' ? 'hard' : 'fuzzy';
+}
+window.VocabStudy45 = {connect, reviewRecords, pendingGrade};
 })();
