@@ -535,7 +535,7 @@ function connect({state, DICT, EXP, WORD_TO_ENTRY:book, UNIT, IS_PHRASE, getToda
     const top = $('stageBanner');
     top.classList.add('show');
     $('stagePill').className='stage-pill'+(isR?' review':'');
-    $('stagePill').textContent=q ? (isR && q.kind==='recall'?'中译英':title[q.kind]) : (isR?'复习':'新学')+'小结';
+    $('stagePill').textContent=q ? (q.textOnly?'看词选义':isR && q.kind==='recall'?'中译英':title[q.kind]) : (isR?'复习':'新学')+'小结';
     $('stageDesc').textContent=q ? (isR ? '今日复习' : '第 '+(q.streak+1)+' / 4 轮') : '今日进度';
     $('microDots').innerHTML=!isR && q ? [0,1,2,3].map(i=>'<span class="f-step '+(q.streak>=i?'on':'')+'"></span>').join('') : '';
     $('progressText').textContent=(isR?'已复习 ':'今日新学 ')+done+(all?' / '+all:'')+' '+UNIT;
@@ -553,7 +553,7 @@ function connect({state, DICT, EXP, WORD_TO_ENTRY:book, UNIT, IS_PHRASE, getToda
     if(reverse) {
       body='<div class="f-reverse"><span>看中文，回想英文</span><div class="stage2-meaning">'+formatMeaningHtml(cn)+'</div></div>';
     } else {
-      if(!listen) body='<div id="flowWord" class="recall-word'+(word.length>11?' v-long':'')+'" lang="en">'+esc(word)+'</div>';
+      if(!listen || q.textOnly) body='<div id="flowWord" class="recall-word'+(word.length>11?' v-long':'')+'" lang="en">'+esc(word)+'</div>';
       body+='<button type="button" class="us-phone-btn" id="flowAudio" aria-label="播放发音">'+speaker+
         (listen ? '重新播放' : '<span class="us-badge">美</span>')+' '+esc(!IS_PHRASE && phone?phone:listen?'':'朗读')+'</button>';
       if(q.kind==='context' && ex) {
@@ -567,7 +567,7 @@ function connect({state, DICT, EXP, WORD_TO_ENTRY:book, UNIT, IS_PHRASE, getToda
     if(choice) {
       q.options ||= optionsFor(word);
       body+='<div class="f-options">'+q.options.map((opt,n)=>'<button type="button" class="f-option" data-choice="'+n+'"><span>'+('ABCD'[n])+'</span><span>'+esc(DICT[opt][2])+'</span></button>').join('')+'</div>';
-      controls.innerHTML=undoBtn()+control('flowPeek','regret','看答案');
+      controls.innerHTML=undoBtn()+control('flowPeek','regret',listen && !q.textOnly ? '听不到？看单词' : '看答案');
     } else {
       controls.innerHTML=undoBtn()+control('hardBtn','hard',q.kind==='check'?'忘记了':'不认识')+
         (review()?control('fuzzyBtn','fuzzy','模糊'):'')+control('easyBtn','easy','认识');
@@ -634,6 +634,17 @@ function connect({state, DICT, EXP, WORD_TO_ENTRY:book, UNIT, IS_PHRASE, getToda
     else summary(s);
   }
 
+  function peek() {
+    // Switching to text keeps the question and options without grading it.
+    if (currentQ?.kind === 'listen' && !currentQ.textOnly && !feedback) {
+      currentQ.textOnly = true;
+      timerValid = false;
+      stopAudio();
+      draw();
+      return;
+    }
+    submit('peek');
+  }
   function choose(index) {
     const id=currentQ?.options?.[index];
     if(id!==undefined) submit(id===lookup(currentQ.word)?'correct':'wrong',id);
@@ -652,7 +663,7 @@ function connect({state, DICT, EXP, WORD_TO_ENTRY:book, UNIT, IS_PHRASE, getToda
       case 'flowHint':
         storage().learn.hints.push(currentQ.word);persist();
         btn.hidden=true; $('flowTranslation').hidden=false;break;
-      case 'flowPeek': submit('peek');break;
+      case 'flowPeek': peek();break;
       case 'hardBtn': self('forgot');break;
       case 'fuzzyBtn': self('fuzzy');break;
       case 'easyBtn': self('known');break;
@@ -675,7 +686,7 @@ function connect({state, DICT, EXP, WORD_TO_ENTRY:book, UNIT, IS_PHRASE, getToda
     } else if(currentQ?.options) {
       if(/^[1-4]$/.test(e.key)) choose(+e.key-1);
       else if(/^[abcd]$/i.test(e.key)) choose('abcd'.indexOf(e.key.toLowerCase()));
-      else if(e.code==='Space') submit('peek');
+      else if(e.code==='Space') peek();
     } else if(currentQ) {
       if(e.code==='ArrowRight'||e.key==='3') self('known');
       else if(e.code==='ArrowLeft'||e.key==='1') self('forgot');

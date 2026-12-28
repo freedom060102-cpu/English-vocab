@@ -1,4 +1,4 @@
-就背单词 v52 ｜ 考研大纲单词
+就背单词 v53 ｜ 考研大纲单词（沿用 v52 词库）
 按教育部教育考试院编《2025 年全国硕士研究生招生考试英语（一）考试大纲》附录 1 整理。采用 5,532 个主词的口径。保留原词书内的 coke 作为扩展词。未将 2025 年版等同于更新年份的原版大纲。
 参考扫描件（第三方托管） https://doc.kmf.com/datum/a3/6e/a36ef5bbee94a7ce146aeab3e46b3d87.pdf#page=24
 转录比对 https://github.com/DzmingLi/kaoyan-english1-official-resources

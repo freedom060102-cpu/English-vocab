@@ -9,7 +9,7 @@ window.VocabBackup = { create({state, flow, WORD_TO_ENTRY, DICT_CANONICAL, getTo
 
   // Each batch is a small snapshot. Ignore malformed groups without losing
   // the dictionary progress in the rest of an otherwise readable backup.
-  function readBackupGroup(group, kind, staleReviews) {
+  function readBackupGroup(group, kind, staleReviews, target = state) {
     if (!group || !Array.isArray(group.words) || !group.words.length || group.words.length > (kind === 'review' ? WORD_TO_ENTRY.size : 10)) return null;
     if (kind === 'review' && group.date !== getTodayStr()) return null;
     if (kind === 'learn' && ![1, 2].includes(group.stage)) return null;
@@ -29,7 +29,7 @@ window.VocabBackup = { create({state, flow, WORD_TO_ENTRY, DICT_CANONICAL, getTo
     if (kind === 'review') {
       result.date = group.date;
       for (const key of ['queue', 'retryQueue']) {
-        result[key] = result[key].filter(w => pendingReview(result, w, result.date) && !staleReviews.has(w));
+        result[key] = result[key].filter(w => pendingReview(result, w, result.date, target) && !staleReviews.has(w));
       }
     }
     if (kind === 'learn') result.stage = group.stage;
@@ -60,12 +60,22 @@ window.VocabBackup = { create({state, flow, WORD_TO_ENTRY, DICT_CANONICAL, getTo
     return Number(incoming.changedAt || 0) > Number(local.changedAt || 0);
   }
 
+  function mergedSchedule(previous, incoming) {
+    const merged = {...previous, ...incoming};
+    // Ordinary v52 schedules omit the legacy exemption. A dated, active
+    // schedule supersedes it, but a partial legacy patch does not.
+    if (incoming.lastReview && incoming.nextReview && !incoming.mastered &&
+        (incoming.mastered === false || incoming.interval > 0) &&
+        !Object.hasOwn(incoming, 'markedFamiliar')) delete merged.markedFamiliar;
+    return merged;
+  }
+
   function validateSchedules(records) {
     const checked = readSchedules(records, true);
     for (const [key, incoming] of Object.entries(checked)) {
       const word = canonicalWord(key);
       if (!word) continue;
-      const merged = {...state.srs[word], ...incoming};
+      const merged = mergedSchedule(state.srs[word], incoming);
       if (scheduled(merged) && (!merged.nextReview ||
           (merged.lastReview && merged.nextReview <= merged.lastReview))) {
         throw Error('「' + word + '」缺少有效的下次复习日期');
@@ -74,10 +84,18 @@ window.VocabBackup = { create({state, flow, WORD_TO_ENTRY, DICT_CANONICAL, getTo
     return checked;
   }
 
-  function importReviewQueue(obj, stale) {
+  function importReviewQueue(obj, stale, target = state, mode = APP_MODE) {
     const today = getTodayStr();
-    const incoming = readBackupGroup(obj.reviewBatch, 'review', stale);
-    const current = state.reviewBatch?.date === today ? state.reviewBatch : null;
+    let incoming = readBackupGroup(obj.reviewBatch, 'review', stale, target);
+    if (incoming && obj.mode && obj.mode !== mode) {
+      // Only retries need the old queue. Untouched due words should use
+      // the destination mode's ordinary question types and pacing.
+      const retry = [...new Set([...incoming.queue, ...incoming.retryQueue])]
+        .filter(w => incoming.firstHard[w] || incoming.firstFuzzy[w]);
+      incoming = retry.length ? {...incoming, words:retry.slice(), queue:retry,
+        retryQueue:[], passed:[]} : null;
+    }
+    const current = target.reviewBatch?.date === today ? target.reviewBatch : null;
     const batch = current || incoming || {
       date:today, words:[], queue:[], retryQueue:[], passed:[],
       round:1, firstHard:{}, firstFuzzy:{}
@@ -98,27 +116,32 @@ window.VocabBackup = { create({state, flow, WORD_TO_ENTRY, DICT_CANONICAL, getTo
         else if (incoming.firstFuzzy[word]) addRetry(word, 'fuzzy');
       }
     }
-    if (APP_MODE === 'speed' && obj.mode === 'learn') {
+    if (mode === 'speed' && obj.mode === 'learn') {
       for (const [word, turns] of Object.entries(obj.study45?.review?.paths || {})) {
-        const record = state.srs[word];
+        const record = target.srs[word];
         if (stale.has(word) || !WORD_TO_ENTRY.has(word) || !scheduled(record) ||
             !record.nextReview || record.nextReview > today) continue;
         const grade = VocabStudy45.pendingGrade(word, turns);
         if (!grade || batch.firstHard[word] || batch.firstFuzzy[word]) continue;
         // Record the initial difficulty once. A clean retry must not extend
         // the interval as if the learner knew it on the first attempt.
-        applyReviewResult(word, grade, {});
+        applyReviewResult(word, grade, {}, target);
         addRetry(word, grade);
       }
     }
-    state.reviewBatch = pending.size ? batch : null;
+    target.reviewBatch = pending.size ? batch : null;
   }
 
-  function mergeWords(target, source) {
+  function copyReviewQueue(source, destination) {
+    importReviewQueue({mode:APP_MODE, reviewBatch:source.reviewBatch, study45:source.study45},
+      new Set(), destination, destination.mode);
+  }
+
+  function mergeWords(target, source, excluded) {
     let added = 0;
     for (const [key, yes] of Object.entries(source || {})) {
       const word = canonicalWord(key);
-      if (!yes || !word || target[word]) continue;
+      if (!yes || !word || target[word] || excluded?.has(word)) continue;
       target[word] = 1;
       added++;
     }
@@ -132,7 +155,7 @@ window.VocabBackup = { create({state, flow, WORD_TO_ENTRY, DICT_CANONICAL, getTo
       if (!word) continue;
       const previous = state.srs[word];
       if (newerReview(previous, record)) {
-        state.srs[word] = {...previous, ...record};
+        state.srs[word] = mergedSchedule(previous, record);
         updated.add(word);
       } else if (previous.lastReview !== record.lastReview ||
                  previous.changedAt !== record.changedAt || previous.nextReview !== record.nextReview) {
@@ -174,7 +197,17 @@ window.VocabBackup = { create({state, flow, WORD_TO_ENTRY, DICT_CANONICAL, getTo
   }
 
   function merge(obj) {
-    const addedKnown = mergeWords(state.known, obj.known);
+    const {updated, stale} = mergeSchedules(obj.srs);
+    // Do not resurrect an old pass over a more recent forgotten answer.
+    const excluded = new Set(stale);
+    const exported = typeof obj.exportedAt === 'string' ? Date.parse(obj.exportedAt) : NaN;
+    if (Number.isFinite(exported)) {
+      for (const key of Object.keys(obj.known || {})) {
+        const word = canonicalWord(key);
+        if (word && !updated.has(word) && state.srs[word]?.changedAt > exported) excluded.add(word);
+      }
+    }
+    const addedKnown = mergeWords(state.known, obj.known, excluded);
     const addedStar = mergeWords(state.star, obj.star);
     if (Array.isArray(obj.starOrder)) {
       const order = obj.starOrder.map(canonicalWord).filter(word => word && state.star[word]);
@@ -186,7 +219,6 @@ window.VocabBackup = { create({state, flow, WORD_TO_ENTRY, DICT_CANONICAL, getTo
     }
     state.group = 'all';
     mergeDaily(obj);
-    const {updated, stale} = mergeSchedules(obj.srs);
     const sameBook = obj.book === CURRENT_BOOK_KEY;
     const sameMode = sameBook && obj.mode === APP_MODE;
     if (sameBook) importReviewQueue(obj, stale);
@@ -199,5 +231,5 @@ window.VocabBackup = { create({state, flow, WORD_TO_ENTRY, DICT_CANONICAL, getTo
     return {addedKnown, addedStar};
   }
 
-  return {canonicalWord, validateSchedules, merge};
+  return {canonicalWord, validateSchedules, merge, copyReviewQueue};
 } };

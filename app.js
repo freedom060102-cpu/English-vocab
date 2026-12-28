@@ -385,6 +385,16 @@ VocabProgress.start([STORE_KEY, STAR_SHARED_KEY], function init(store, modeBoot,
     speedSessionFuzzy = {};
   }
 
+  function sameStudyProgress(incoming) {
+    // A same-mode tab publishes a new revision even for a star or check-in.
+    // Normalize schedule field order before comparing a restored copy.
+    const same = (a,b) => JSON.stringify(a ?? null) === JSON.stringify(b ?? null);
+    return same(state.known, incoming.known) &&
+      same(readSchedules(state.srs), readSchedules(incoming.srs)) &&
+      ['learnBatch','speedBatch','reviewBatch','study45','dailyLearned'].every(
+        key => same(state[key], incoming[key]));
+  }
+
   function syncModeProgress(remote) {
     const local = readJsonStorage(STORE_KEY);
     const latest = remote || local;
@@ -401,6 +411,12 @@ VocabProgress.start([STORE_KEY, STAR_SHARED_KEY], function init(store, modeBoot,
       store.observe(STORE_KEY, latest);
       localInitTs = incoming._ts || 0;
       lastPersistTs = Math.max(lastPersistTs, localInitTs);
+      if (hasPendingDetailDecision() && sameStudyProgress(incoming)) {
+        state.checkins = loadSharedCheckins(incoming.checkins);
+        // The shared star record is delivered independently. Let its handler
+        // reconcile the active batch before resetting any card state.
+        return;
+      }
       clearCardHistory();
       state.known = incoming.known || {};
       state.srs = readSchedules(incoming.srs);
@@ -547,7 +563,7 @@ VocabProgress.start([STORE_KEY, STAR_SHARED_KEY], function init(store, modeBoot,
     updateDetailStarUI, renderExpansions, formatMeaningHtml, highlightTargetInSentence,
     speakWord, showToast, esc, stopAudio: () => {
       pendingInitialSpeak = null; currentAudio?.pause(); currentAudio = null;
-      if ('speechSynthesis' in window) speechSynthesis.cancel();
+      window.speechSynthesis?.cancel();
     }
   }) : null;
 
@@ -591,8 +607,8 @@ VocabProgress.start([STORE_KEY, STAR_SHARED_KEY], function init(store, modeBoot,
     return list.map(x => x.w);
   }
 
-  function pendingReview(batch, word, today) {
-    const record = state.srs[word];
+  function pendingReview(batch, word, today, target = state) {
+    const record = target.srs[word];
     return WORD_TO_ENTRY.has(word) && scheduled(record) &&
       ((record.nextReview && record.nextReview <= today) ||
        (record.lastReview === today && (batch.firstHard?.[word] || batch.firstFuzzy?.[word])));
@@ -741,17 +757,17 @@ VocabProgress.start([STORE_KEY, STAR_SHARED_KEY], function init(store, modeBoot,
     }
   }
 
-  function applyReviewResult(word, choice, sessionFlags) {
+  function applyReviewResult(word, choice, sessionFlags, target = state) {
     // choice: 'easy' | 'fuzzy' | 'hard'
     const today = getTodayStr();
     const tomorrow = addDaysStr(today, 1);
-    const old = state.srs[word] || { interval: 1, ease: 2.2, reps: 0, lapses: 0 };
+    const old = target.srs[word] || { interval: 1, ease: 2.2, reps: 0, lapses: 0 };
     const hadFailed = sessionFlags ? !!sessionFlags.failed : !!reviewSessionFailed[word];
     const hadFuzzy = sessionFlags ? !!sessionFlags.fuzzy : !!reviewSessionFuzzy[word];
 
     if (choice === 'hard') {
-      reviewSessionFailed[word] = true;
-      state.srs[word] = {
+      if (target === state) reviewSessionFailed[word] = true;
+      target.srs[word] = {
         interval: 1,
         ease: Math.max(1.3, Number(((old.ease || 2.2) - 0.25).toFixed(2))),
         reps: 0,
@@ -764,9 +780,9 @@ VocabProgress.start([STORE_KEY, STAR_SHARED_KEY], function init(store, modeBoot,
     }
 
     if (choice === 'fuzzy') {
-      reviewSessionFuzzy[word] = true;
+      if (target === state) reviewSessionFuzzy[word] = true;
       const newInterval = Math.max(1, Math.min(2, Math.round((old.interval || 1) * 0.5)));
-      state.srs[word] = {
+      target.srs[word] = {
         interval: newInterval,
         ease: Math.max(1.3, Number(((old.ease || 2.2) - 0.15).toFixed(2))),
         reps: Math.max(0, (old.reps || 0) - 1),
@@ -781,7 +797,7 @@ VocabProgress.start([STORE_KEY, STAR_SHARED_KEY], function init(store, modeBoot,
     // choice === 'easy'
     if (hadFailed) {
       // Failed earlier in today's review session -> passes today, locked to tomorrow!
-      state.srs[word] = Object.assign({}, old, {
+      target.srs[word] = Object.assign({}, old, {
         interval: 1,
         reps: 0,
         lastReview: today, changedAt: Math.max(Date.now(), (Number(old.changedAt) || 0) + 1),
@@ -792,7 +808,7 @@ VocabProgress.start([STORE_KEY, STAR_SHARED_KEY], function init(store, modeBoot,
     }
     if (hadFuzzy) {
       const iv = Math.max(1, Math.min(2, old.interval || 1));
-      state.srs[word] = Object.assign({}, old, {
+      target.srs[word] = Object.assign({}, old, {
         interval: iv,
         lastReview: today, changedAt: Math.max(Date.now(), (Number(old.changedAt) || 0) + 1),
         nextReview: addDaysStr(today, iv),
@@ -813,7 +829,7 @@ VocabProgress.start([STORE_KEY, STAR_SHARED_KEY], function init(store, modeBoot,
     }
     const nextEase = Math.min(2.8, Number(((old.ease || 2.2) + 0.1).toFixed(2)));
     const isMastered = nextInterval >= 60 && nextReps >= 5;
-    state.srs[word] = {
+    target.srs[word] = {
       interval: nextInterval,
       ease: nextEase,
       reps: nextReps,
@@ -915,17 +931,7 @@ VocabProgress.start([STORE_KEY, STAR_SHARED_KEY], function init(store, modeBoot,
     return hasUnlearned;
   }
 
-  function cleanupInvalidBatchSrs(batch) {
-    if (!batch || !Array.isArray(batch.words)) return;
-    for (const w of batch.words) {
-      if (state.known[w]) continue;
-      const r = state.srs[w];
-      if (r && (r.reps || 0) === 0 && ((batch.firstHard && batch.firstHard[w]) || (batch.firstFuzzy && batch.firstFuzzy[w]))) {
-        delete state.srs[w];
-      }
-    }
-  }
-
+  // A change of book position invalidates a queue, never a recorded review.
   function ensureLearnBatch() {
     if (flow && !state.learnBatch) return null;
     const oldGroup = state.learnBatch;
@@ -982,8 +988,6 @@ VocabProgress.start([STORE_KEY, STAR_SHARED_KEY], function init(store, modeBoot,
           persist();
           return b;
         }
-      } else {
-        cleanupInvalidBatchSrs(b);
       }
     }
 
@@ -1048,8 +1052,6 @@ VocabProgress.start([STORE_KEY, STAR_SHARED_KEY], function init(store, modeBoot,
           persist();
           return b;
         }
-      } else {
-        cleanupInvalidBatchSrs(b);
       }
     }
 
@@ -1092,6 +1094,9 @@ VocabProgress.start([STORE_KEY, STAR_SHARED_KEY], function init(store, modeBoot,
         b.queue = (b.queue || []).filter(w => starSet.has(w));
         b.retryQueue = (b.retryQueue || []).filter(w => starSet.has(w));
         b.passed = (b.passed || []).filter(w => starSet.has(w));
+        for (const flags of [b.firstHard,b.firstFuzzy]) {
+          for (const word of Object.keys(flags || {})) if (!starSet.has(word)) delete flags[word];
+        }
         if (b.words.length > 0) {
           if (b.queue.length > 0) return b;
           if (b.retryQueue.length > 0) {
@@ -1362,9 +1367,32 @@ VocabProgress.start([STORE_KEY, STAR_SHARED_KEY], function init(store, modeBoot,
   let selectedStars = new Set();
   let listRenderLimit = 300;
   let toastTimer = null;
-  const DICT_WORD_SET = new Set(DICT.map(d => d[0].toLowerCase()));
   const DICT_CANONICAL = new Map(DICT.map(d => [d[0].toLowerCase(), d[0]]));
-  if(kyBook) for(const w of ['may','march']) DICT_CANONICAL.set(w,w);
+  if (kyBook) {
+    for (const w of ['may','march']) DICT_CANONICAL.set(w,w);
+    KY.forEach((meta,id) => {
+      for (const alias of meta.alt || []) {
+        const key = alias.toLowerCase();
+        if (!DICT_CANONICAL.has(key)) DICT_CANONICAL.set(key, DICT[id][0]);
+      }
+    });
+  }
+  const maxHeadLength = Array.from(DICT_CANONICAL.keys()).reduce(
+    (n, term) => Math.max(n, term.split(' ').length), 1);
+
+  function textHead(line) {
+    const clean = line.normalize('NFC').replace(/\s+/g, ' ');
+    const exact = backup.canonicalWord(clean);
+    if (exact || IS_PHRASE) return exact;
+    // A line may include a gloss. Prefer "per cent" to the shorter "per".
+    const parts = clean.split(' ', maxHeadLength);
+    while (parts.length) {
+      const word = backup.canonicalWord(parts.join(' '));
+      if (word) return word;
+      parts.pop();
+    }
+    return null;
+  }
 
   function showToast(msg, undoFn) {
     const el = document.getElementById('toast');
@@ -4144,6 +4172,8 @@ VocabProgress.start([STORE_KEY, STAR_SHARED_KEY], function init(store, modeBoot,
 
   function locateWordInStarBook(word) {
     if (!word || !state.star[word]) return;
+    flushPendingDetailDecision(true);
+    clearCardHistory();
     // Close search overlay cleanly without losing edit target
     searchState.modified = false;
     searchState.open = false;
@@ -5124,6 +5154,8 @@ VocabProgress.start([STORE_KEY, STAR_SHARED_KEY], function init(store, modeBoot,
     if (!searchState.currentEntry) return;
     const entry = searchState.currentEntry;
     const word = DICT[entry.wid][0];
+    flushPendingDetailDecision(true);
+    clearCardHistory();
     searchState.modified = false;
     searchState.open = false;
     searchState.mode = 'list';
@@ -5701,15 +5733,11 @@ VocabProgress.start([STORE_KEY, STAR_SHARED_KEY], function init(store, modeBoot,
 
     const lines = text.split(/[\r\n,;]+/).map(s => s.trim()).filter(Boolean);
     const seen = new Set();
-    let imported = 0;
+    let imported = 0, unrecognized = 0;
     for (const line of lines) {
-      const exact = line.toLowerCase();
-      const key = !IS_PHRASE && !DICT_WORD_SET.has(exact) ? exact.split(/\s+/)[0] : exact;
-      if (DICT_WORD_SET.has(key)) {
-        const typed = line.split(/\s+/)[0];
-        const canon = WORD_TO_ENTRY.has(line) ? line : WORD_TO_ENTRY.has(typed) ? typed : DICT_CANONICAL.get(key);
-        seen.add(canon);
-      }
+      const word = textHead(line);
+      if (word) seen.add(word);
+      else unrecognized++;
     }
     if (!seen.size) {
       alert('未识别到有效的词库' + ITEM_NAME + '，请检查粘贴内容是否为 JSON 迁移码或每行一个英文' + ITEM_NAME + '。');
@@ -5731,7 +5759,8 @@ VocabProgress.start([STORE_KEY, STAR_SHARED_KEY], function init(store, modeBoot,
     document.getElementById('importCodeInput').value = '';
     modal.classList.remove('open');
     showToast('已导入 ' + imported + ' ' + UNIT + '到「生词本」' +
-      (lines.length > seen.size || seen.size > imported ? '（已去重，仅计新增）' : ''));
+      (lines.length - unrecognized > imported ? '（已去重，仅计新增）' : '') +
+      (unrecognized ? '，未识别 ' + unrecognized + ' 项' : ''));
   }
 
   document.getElementById('exportFullBtn').addEventListener('click', () => {
@@ -5788,6 +5817,8 @@ VocabProgress.start([STORE_KEY, STAR_SHARED_KEY], function init(store, modeBoot,
     if (!confirm('确定将「' + MODE_LABEL + ' · ' + BOOK_TITLE + '」' + (kyBook ? '书序前 ' : '考频前 ') + count + ' ' + UNIT + '批量设为「已斩」吗？' + (skipStar ? '\n（已在生词本里的会自动跳过）' : ''))) {
       return;
     }
+    // Only the bulk additions belong to its undo snapshot.
+    const committed = flushPendingDetailDecision(true);
     let marked = 0, skipped = 0;
     const snapshot = [];
     for (let i = 0; i < count; i++) {
@@ -5800,6 +5831,7 @@ VocabProgress.start([STORE_KEY, STAR_SHARED_KEY], function init(store, modeBoot,
       }
     }
     if (marked === 0) {
+      if (committed) render();
       modal.classList.remove('open');
       showToast('没有需要补录的' + ITEM_NAME + '，已保留当前进度');
       return;
@@ -5875,7 +5907,7 @@ VocabProgress.start([STORE_KEY, STAR_SHARED_KEY], function init(store, modeBoot,
       '确定将「' + BOOK_TITLE + ' · ' + MODE_LABEL + '」的进度完整覆盖到「' + otherLabel + '」吗？\n\n' +
       '• 当前（' + MODE_LABEL + '）：已斩 ' + srcKnownCnt + ' ' + UNIT + '，复习曲线 ' + srcSrsCnt + ' ' + UNIT + '\n' +
       '• 目标（' + otherLabel + '原有）：已斩 ' + dstKnownCnt + ' ' + UNIT + '，复习曲线 ' + dstSrsCnt + ' ' + UNIT + '\n\n' +
-      '说明：将同步覆盖已斩记录、复习曲线(SRS)与今日已学计数，并重置目标模式未完成的半途小组；生词本与签到记录本身共用不受影响，覆盖后底部提示条支持一键撤销。';
+      '将覆盖已斩、复习计划和今日已学，保留来源中的待重练复习词。目标原有小组会重置，新学轮次不跨模式续接。生词本和签到仍共用。覆盖后可在底部撤销。';
     if (!confirm(msg)) return;
     if (localStorage.getItem(OTHER_MODE_KEY) !== localRaw || revisionOf(readJsonStorage(STORE_KEY)) !== modeRevision) {
       showToast('进度已变化，请核对后重新复制');
@@ -5917,6 +5949,8 @@ VocabProgress.start([STORE_KEY, STAR_SHARED_KEY], function init(store, modeBoot,
       dailyLearned: JSON.parse(JSON.stringify(source === state ? ensureDailyBucket() : source.dailyLearned))
     });
 
+    // Translate retries into the detached destination, leaving the source intact.
+    backup.copyReviewQueue(source, nextOtherObj);
     try {
       const nextOtherRaw = JSON.stringify(nextOtherObj);
       await store.replace(OTHER_MODE_KEY, nextOtherRaw, useMirror ? mirror : local);
@@ -6138,12 +6172,38 @@ VocabProgress.start([STORE_KEY, STAR_SHARED_KEY], function init(store, modeBoot,
     dateTimer = setTimeout(watchDate, Math.max(100, midnight.getTime() - Date.now() + 50));
   }
   function applySharedStars(shared) {
+    if (!shared?.star || (shared.updatedAt || 0) < localStarInitTs) return;
+    const practising = isStarBatchActive();
+    const pending = practising && hasPendingDetailDecision();
+    const oldHead = pending ? state.starBatch?.queue?.[0] : null;
+    // Settle against the original queue before replacing it. During the merge
+    // do not publish the old set of stars back to the other page.
+    if (pending) {
+      previewingBackup = true;
+      try { flushPendingDetailDecision(true); }
+      finally { previewingBackup = false; }
+    }
+    const advanced = state.starBatch;
     if (!reloadSharedStarFromStorage(shared)) return;
     updateCountsOnly();
     if (currentScreen === 'cover') renderCover();
     else if (currentScreen === 'study' && state.filter === 'star') {
+      if (pending && oldHead && state.starBatch?.queue?.[0] === oldHead) {
+        state.starBatch = advanced;
+      }
+      singleBatchHistoryStack = [];
       rebuildDeck(true);
+      if (practising) {
+        const batch = ensureStarBatch();
+        if (batch?.queue?.length) state.cursors[STAR_CURSOR_KEY] = batch.queue[0];
+        if (pending) persist();
+      }
       render();
+    }
+    if (searchState.currentEntry) updateSearchDetailStatusUI();
+    if (currentScreen === 'study' && state.phase === 'detail') {
+      const entry = getCurrentCardEntry();
+      if (entry) updateDetailStarUI(DICT[entry.item[0]][0]);
     }
   }
   function refreshOnForeground() {
@@ -6151,6 +6211,8 @@ VocabProgress.start([STORE_KEY, STAR_SHARED_KEY], function init(store, modeBoot,
     watchDate();
     receiveFallback(STORE_KEY);
     receiveFallback(STAR_SHARED_KEY);
+    const shared = readJsonStorage(STAR_SHARED_KEY);
+    if (shared?.updatedAt > localStarInitTs) applySharedStars(shared);
     if (pendingShadowPersisted) {
       pendingShadowPersisted = false;
       persist();
@@ -6159,8 +6221,6 @@ VocabProgress.start([STORE_KEY, STAR_SHARED_KEY], function init(store, modeBoot,
     renderAvatarUI();
     ensureDailyBucket();
     state.checkins = loadSharedCheckins(state.checkins);
-    const shared = readJsonStorage(STAR_SHARED_KEY);
-    if (shared?.updatedAt > localStarInitTs) applySharedStars(shared);
     if (bookModalEl.classList.contains('open')) renderBookModal();
     if (currentScreen === 'cover') renderCover();
     if (typeof checkSwUpdate === 'function') checkSwUpdate(true);
@@ -6252,18 +6312,23 @@ VocabProgress.start([STORE_KEY, STAR_SHARED_KEY], function init(store, modeBoot,
     if (settingsSwEl) settingsSwEl.textContent = '✨ 新版本已就绪，点击「立即更新」安全刷新';
   }
 
+  let applyingUpdate = false;
   async function applySafeSwReload() {
+    if (applyingUpdate) return;
+    applyingUpdate = true;
     if (swUpdateApplyBtn) {
       swUpdateApplyBtn.disabled = true;
       swUpdateApplyBtn.textContent = '保存中…';
     }
     try {
-      flushPendingDetailDecision(true);
+      // Keep the rendered card and its handlers in sync even if the write fails.
+      if (flushPendingDetailDecision(true)) render();
       if (persist() && await store.flush()) {
         location.reload();
         return;
       }
     } catch (error) { console.warn('进度保存未确认', error); }
+    applyingUpdate = false;
     if (swUpdateApplyBtn) {
       swUpdateApplyBtn.disabled = false;
       swUpdateApplyBtn.textContent = '重试更新';
