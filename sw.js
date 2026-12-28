@@ -1,4 +1,4 @@
-const CACHE_NAME = 'cet4-pwa-v51-r1';
+const CACHE_NAME = 'cet4-pwa-v52-r2';
 const BG_CACHE_NAME = 'cet4-bg-v1';
 const SCOPE = self.registration.scope;
 const BOOKS = new Map([
@@ -47,7 +47,7 @@ async function install() {
   }
   const updating = !!self.registration.active;
   await Promise.all([
-    cache.addAll(['themes.css?v=50', 'lookup.js?v=50', 'scenes.js?v=47', 'themes.js?v=49', 'study45.js?v=51', 'progress-store.js?v=51', 'backup.js?v=51', 'app.js?v=51', 'study45.css?v=45'].map(path => new Request(path, { cache: 'no-cache' }))),
+    cache.addAll(['themes.css?v=50', 'lookup.js?v=50', 'scenes.js?v=47', 'themes.js?v=49', 'study45.js?v=52', 'progress-store.js?v=52', 'backup.js?v=52', 'app.js?v=52.2', 'study45.css?v=45'].map(path => new Request(path, { cache: 'no-cache' }))),
     cache.add(new Request('index.html', { cache: 'no-cache' })),
     ...Array.from(books, async ([name, url]) => {
       const response = await fetch(url, { cache: updating ? 'no-cache' : 'default' });

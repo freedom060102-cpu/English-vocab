@@ -517,6 +517,11 @@ VocabProgress.start([STORE_KEY, STAR_SHARED_KEY], function init(store, modeBoot,
   } catch {}
 
   // Build fast lookup maps for DATA.full
+  
+  const kyBook = typeof KY !== 'undefined';
+  const mainClip = new Map();
+  if(kyBook) KY.forEach((m,i)=>{if(m.us) mainClip.set(DICT[i][0],i+'-0')});
+  const freqRank = (id,rank) => kyBook ? KY[id].rank : rank;
   const WORD_TO_ENTRY = new Map();
   DATA.full.forEach((item, i) => {
     const w = DICT[item[0]][0];
@@ -1359,6 +1364,7 @@ VocabProgress.start([STORE_KEY, STAR_SHARED_KEY], function init(store, modeBoot,
   let toastTimer = null;
   const DICT_WORD_SET = new Set(DICT.map(d => d[0].toLowerCase()));
   const DICT_CANONICAL = new Map(DICT.map(d => [d[0].toLowerCase(), d[0]]));
+  if(kyBook) for(const w of ['may','march']) DICT_CANONICAL.set(w,w);
 
   function showToast(msg, undoFn) {
     const el = document.getElementById('toast');
@@ -1698,12 +1704,21 @@ VocabProgress.start([STORE_KEY, STAR_SHARED_KEY], function init(store, modeBoot,
     const exp = EXP[wid] || {};
     let html = '';
 
+
+    if (kyBook) {
+      const info=KY[wid];
+      html+='<details class="ky-source"><summary>2016–2025 英一＋英二 · 20 套</summary>考频按试卷中的出现次数统计，合并常见词形。排名按全书考频从高到低排列。</details>';
+      if(info.alt)html+='<div class="ky-note">大纲并列形式　'+esc(info.alt.join(' / '))+'</div>';
+      if(info.us)html+='<div class="ky-us"><div class="exp-title">美式发音 · 点击听读音</div>'+
+        info.us.map(([label,ipa,ctx],k)=>'<div class="ky-read" data-clip="'+wid+'-'+k+'" data-speak="'+esc(ctx)+'"><span>'+esc(label)+'　/'+esc(ipa)+'/<small lang="en">'+esc(ctx)+'</small></span>'+(window.VocabUI?.speaker||'朗读')+'</div>').join('')+'</div>';
+      if(info.note)html+='<div class="ky-note"><b>一词多义</b>　'+esc(info.note)+'</div>';
+    }
     // 0. 高频真题例句（按考频排序，最多 3 句，位于固定搭配上方）
     if (exp.e && exp.e.length) {
       const exList = exp.e.slice(0, 3);
       const hasExam = exList.some(x => x[2] === 1);
       html += '<div class="exp-section">' +
-        '<div class="exp-title"><span class="exp-title-left"><span class="exp-dot"></span>' + (hasExam ? '真题与高频例句' : '高频例句') + '</span><span class="exp-count">' + exList.length + ' 句 · 点击发音</span></div>' +
+        '<div class="exp-title"><span class="exp-title-left"><span class="exp-dot"></span>' + (kyBook && wid>=4316 ? '用法例句' : hasExam ? '真题与高频例句' : '高频例句') + '</span><span class="exp-count">' + exList.length + ' 句 · 点击发音</span></div>' +
         '<div class="ex-list">' +
         exList.map(([en, cn, isExam]) =>
           '<div class="ex-item" data-speak="' + esc(en) + '">' +
@@ -1801,7 +1816,7 @@ VocabProgress.start([STORE_KEY, STAR_SHARED_KEY], function init(store, modeBoot,
       window.VocabUI?.keyboardButton(el);
       el.addEventListener('click', (e) => {
         e.stopPropagation();
-        speakWord(el.getAttribute('data-speak'), { control: el });
+        speakWord(el.getAttribute('data-speak'), { control: el, clip:el.dataset.clip });
       });
     });
   }
@@ -1846,13 +1861,15 @@ VocabProgress.start([STORE_KEY, STAR_SHARED_KEY], function init(store, modeBoot,
       try { window.speechSynthesis.cancel(); } catch {}
     }
     const useSpeechFallback = () => {
+      if(kyBook && !window.speechSynthesis){showToast('美音暂不可用，请检查网络');return;}
       if ('speechSynthesis' in window) {
         try {
           window.speechSynthesis.cancel();
           const u = new SpeechSynthesisUtterance(word);
           u.lang = 'en-US';
           const voices = window.speechSynthesis.getVoices ? window.speechSynthesis.getVoices() : [];
-          const usVoice = voices.find(v => /^en[-_]US$/i.test(v.lang)) || voices.find(v => /^en/i.test(v.lang));
+          const usVoice = voices.find(v => /^en[-_]US$/i.test(v.lang)) || (!kyBook && voices.find(v => /^en/i.test(v.lang)));
+          if(kyBook && !usVoice){showToast('美音暂不可用，请联网或安装英语（美国）语音');return;}
           if (usVoice) u.voice = usVoice;
           u.rate = 0.94;
           window.VocabUI?.audio(u, opts?.control);
@@ -1860,9 +1877,11 @@ VocabProgress.start([STORE_KEY, STAR_SHARED_KEY], function init(store, modeBoot,
         } catch {}
       }
     };
-    if (navigator.onLine) {
+    const clip=kyBook && (opts?.clip || mainClip.get(word));
+    const local=clip && KY_AUDIO[clip];
+    if (local || navigator.onLine) {
       try {
-        const a = new Audio('https://dict.youdao.com/dictvoice?type=2&audio=' + encodeURIComponent(word));
+        const a = new Audio(local ? 'data:audio/wav;base64,'+local : 'https://dict.youdao.com/dictvoice?type=2&audio=' + encodeURIComponent(word));
         currentAudio = a;
         let fellBack = false;
         a.onerror = () => {
@@ -2380,7 +2399,7 @@ VocabProgress.start([STORE_KEY, STAR_SHARED_KEY], function init(store, modeBoot,
       recallEl.style.display = 'flex';
       detailEl.style.display = 'none';
 
-      document.getElementById('cardRank').textContent = '考频 #' + entry.rank;
+      document.getElementById('cardRank').textContent = '考频 #' + freqRank(entry.item?.[0] ?? entry.wid,entry.rank);
       let badgeHtml = '';
       if (state.known[word]) badgeHtml += '<span class="status-dot known">已斩</span>';
       if (state.star[word]) badgeHtml += '<span class="status-dot star">生词</span>';
@@ -2399,7 +2418,7 @@ VocabProgress.start([STORE_KEY, STAR_SHARED_KEY], function init(store, modeBoot,
         // Stage 2: ONLY Chinese meaning, NO English word, NO English example!
         enWrap.style.display = 'none';
         s2Wrap.style.display = 'block';
-        document.getElementById('stage2Cat').textContent = IS_PHRASE ? (phone || '高频词组') : ('考频 #' + entry.rank);
+        document.getElementById('stage2Cat').textContent = IS_PHRASE ? (phone || '高频词组') : ('考频 #' + freqRank(entry.item?.[0] ?? entry.wid,entry.rank));
         document.getElementById('stage2Meaning').innerHTML = formatMeaningHtml(meaning);
         hintEl.textContent = '先回想英文，再选择重学或核对答案';
       } else {
@@ -2412,7 +2431,7 @@ VocabProgress.start([STORE_KEY, STAR_SHARED_KEY], function init(store, modeBoot,
         const exWrap = document.getElementById('recallExampleWrap');
         if (expObj.e && expObj.e.length) {
           const [exEn, , isExam] = expObj.e[0];
-          document.getElementById('recallExampleTag').innerHTML = isExam ? '<span class="exam-badge" style="margin-right:0">真题例句</span>' : '高频例句';
+          document.getElementById('recallExampleTag').innerHTML = isExam ? '<span class="exam-badge" style="margin-right:0">真题例句</span>' : kyBook && wid>=4316 ? '用法例句' : '高频例句';
           document.getElementById('recallExampleText').innerHTML = highlightTargetInSentence(exEn, word);
           document.getElementById('recallExampleBtn').setAttribute('data-speak', exEn);
           exWrap.classList.add('show');
@@ -2427,7 +2446,7 @@ VocabProgress.start([STORE_KEY, STAR_SHARED_KEY], function init(store, modeBoot,
 
       document.getElementById('detailWord').textContent = word;
       document.getElementById('detailPhone').textContent = phone || (IS_PHRASE ? '美式朗读' : '/-/');
-      document.getElementById('detailMeta').innerHTML = esc('考频 #' + entry.rank + ' · ' + freqText) + formatSrsBadge(word);
+      document.getElementById('detailMeta').innerHTML = esc('考频 #' + freqRank(entry.item?.[0] ?? entry.wid,entry.rank) + ' · ' + freqText) + formatSrsBadge(word);
 
       const chip = document.getElementById('decisionChip');
       if (state.detailIntent === 'easy') {
@@ -3815,7 +3834,7 @@ VocabProgress.start([STORE_KEY, STAR_SHARED_KEY], function init(store, modeBoot,
   function pushSearchHistory(term) {
     const clean = String(term || '').trim();
     if (!clean) return;
-    const hist = loadSearchHistory().filter(x => x.toLowerCase() !== clean.toLowerCase());
+    const hist = loadSearchHistory().filter(x => kyBook ? x !== clean : x.toLowerCase() !== clean.toLowerCase());
     hist.unshift(clean);
     try { localStorage.setItem(SEARCH_HIST_KEY, JSON.stringify(hist.slice(0, 8))); } catch {}
   }
@@ -3957,7 +3976,7 @@ VocabProgress.start([STORE_KEY, STAR_SHARED_KEY], function init(store, modeBoot,
       const wLower = word.toLowerCase();
       const mLower = meaning.toLowerCase();
       let tier = -1;
-      if (wLower === ql) tier = 0;
+      if (wLower === ql || (kyBook && KY[wid].alt?.some(s => s.toLowerCase() === ql))) tier = 0;
       else if (wLower.startsWith(ql)) tier = 1;
       else if (wLower.includes(ql)) tier = 2;
       else if (mLower.includes(ql)) tier = 3;
@@ -3965,7 +3984,9 @@ VocabProgress.start([STORE_KEY, STAR_SHARED_KEY], function init(store, modeBoot,
         matches.push({ wid, rank: i + 1, freq, level: Math.floor(i / 50) + 1, word, phone, meaning, tier });
       }
     }
-    matches.sort((a, b) => (a.tier - b.tier) || (a.rank - b.rank));
+    matches.sort((a, b) => (a.tier - b.tier) ||
+      (kyBook ? Number(b.word === q) - Number(a.word === q) : 0) ||
+      (freqRank(a.wid, a.rank) - freqRank(b.wid, b.rank)));
 
     const limit = 150;
     if (matches.length === 0) {
@@ -3991,7 +4012,7 @@ VocabProgress.start([STORE_KEY, STAR_SHARED_KEY], function init(store, modeBoot,
       div.className = 'search-item';
       const isStar = !!state.star[m.word];
       const isKnown = !!state.known[m.word];
-      let statusBadges = '<span class="search-lv-tag">考频 #' + m.rank + '</span>';
+      let statusBadges = '<span class="search-lv-tag">考频 #' + freqRank(m.wid,m.rank) + '</span>';
       if (isKnown) statusBadges += '<span class="status-dot known" style="margin-left:0">已斩</span>';
       if (isStar) {
         const sp = starPosMap.get(m.word);
@@ -4075,10 +4096,10 @@ VocabProgress.start([STORE_KEY, STAR_SHARED_KEY], function init(store, modeBoot,
 
     document.getElementById('searchListPane').style.display = 'none';
     document.getElementById('searchDetailPane').style.display = 'flex';
-    document.getElementById('searchDetailTitle').textContent = '考频 #' + entry.rank;
+    document.getElementById('searchDetailTitle').textContent = '考频 #' + freqRank(entry.item?.[0] ?? entry.wid,entry.rank);
     document.getElementById('sdWord').textContent = word;
     document.getElementById('sdPhone').textContent = phone || (IS_PHRASE ? '美式朗读' : '/-/');
-    document.getElementById('sdMeta').textContent = '考频 #' + entry.rank + ' · ' + freqText;
+    document.getElementById('sdMeta').textContent = '考频 #' + freqRank(entry.item?.[0] ?? entry.wid,entry.rank) + ' · ' + freqText;
     document.getElementById('sdMeaning').innerHTML = formatMeaningHtml(meaning);
     document.getElementById('sdJumpLevelBtn').textContent = '定位到背诵卡片';
     updateSearchDetailStatusUI();
@@ -4690,7 +4711,7 @@ VocabProgress.start([STORE_KEY, STAR_SHARED_KEY], function init(store, modeBoot,
       id: 'kaoyan-words',
       title: '考研大纲单词',
       cover: './cover-kaoyan-words.jpg',
-      total: 4316,
+      total: 5533,
       totalLabel: '总词数 ',
       modePrefix: 'kaoyan_recite_v2_',
       legacyKey: 'kaoyan_recite_v1'
@@ -5685,7 +5706,8 @@ VocabProgress.start([STORE_KEY, STAR_SHARED_KEY], function init(store, modeBoot,
       const exact = line.toLowerCase();
       const key = !IS_PHRASE && !DICT_WORD_SET.has(exact) ? exact.split(/\s+/)[0] : exact;
       if (DICT_WORD_SET.has(key)) {
-        const canon = DICT_CANONICAL.get(key);
+        const typed = line.split(/\s+/)[0];
+        const canon = WORD_TO_ENTRY.has(line) ? line : WORD_TO_ENTRY.has(typed) ? typed : DICT_CANONICAL.get(key);
         seen.add(canon);
       }
     }
@@ -5763,7 +5785,7 @@ VocabProgress.start([STORE_KEY, STAR_SHARED_KEY], function init(store, modeBoot,
     }
     const count = Math.min(n, list.length);
     const skipStar = document.getElementById('bulkSkipStarChk').checked;
-    if (!confirm('确定将「' + MODE_LABEL + ' · ' + BOOK_TITLE + '」考频前 ' + count + ' ' + UNIT + '批量设为「已斩」吗？' + (skipStar ? '\n（已在生词本里的会自动跳过）' : ''))) {
+    if (!confirm('确定将「' + MODE_LABEL + ' · ' + BOOK_TITLE + '」' + (kyBook ? '书序前 ' : '考频前 ') + count + ' ' + UNIT + '批量设为「已斩」吗？' + (skipStar ? '\n（已在生词本里的会自动跳过）' : ''))) {
       return;
     }
     let marked = 0, skipped = 0;

@@ -547,7 +547,7 @@ function connect({state, DICT, EXP, WORD_TO_ENTRY:book, UNIT, IS_PHRASE, getToda
     const reverse=review() && q.kind==='recall', listen=q.kind==='listen';
     const choice=listen || q.kind==='choice';
     const p=book.get(word);
-    let header='<div class="recall-meta"><span class="meta-pill">考频 #'+p.rank+'</span><span class="meta-freq">真题考频 '+p.item[1]+' 次</span></div>';
+    let header='<div class="recall-meta"><span class="meta-pill">考频 #'+(typeof KY==='undefined'?p.rank:KY[id].rank)+'</span><span class="meta-freq">真题考频 '+p.item[1]+' 次</span></div>';
     let body='',hint='';
     const speaker='<svg aria-hidden="true" width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round"><path d="M11 4 5 9H2v6h3l6 5zM15 8q4 4 0 8M18 5q7 7 0 14"/></svg>';
     if(reverse) {
@@ -579,7 +579,7 @@ function connect({state, DICT, EXP, WORD_TO_ENTRY:book, UNIT, IS_PHRASE, getToda
     $('detailWord').textContent=word;
     $('detailPhone').textContent=phone || '美式朗读';
     const p=book.get(word);
-    $('detailMeta').textContent='考频 #'+p.rank+' · 真题考频 '+p.item[1]+' 次'+
+    $('detailMeta').textContent='考频 #'+(typeof KY==='undefined'?p.rank:KY[id].rank)+' · 真题考频 '+p.item[1]+' 次'+
       (f.finished ? ' · '+labelDays(state.srs[word]) : ' · 稍后再练');
     const labels={correct:'选对了',known:'认识',fuzzy:'模糊',wrong:'选错了',peek:'已看答案',unknown:'不认识',forgot:'忘记了'};
     const chip=$('decisionChip');
