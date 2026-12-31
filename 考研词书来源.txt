@@ -1,12 +1,13 @@
-就背单词 v53 ｜ 考研大纲单词（沿用 v52 词库）
+就背单词 v55 ｜ 考研单词 · 英一英二
 按教育部教育考试院编《2025 年全国硕士研究生招生考试英语（一）考试大纲》附录 1 整理。采用 5,532 个主词的口径。保留原词书内的 coke 作为扩展词。未将 2025 年版等同于更新年份的原版大纲。
 参考扫描件（第三方托管） https://doc.kmf.com/datum/a3/6e/a36ef5bbee94a7ce146aeab3e46b3d87.pdf#page=24
 转录比对 https://github.com/DzmingLi/kaoyan-english1-official-resources
 主词归并与异形参考 https://github.com/exam-data/NETEMVocabulary 。词表相关改编数据按 CC BY-NC-SA 4.0 共享 https://creativecommons.org/licenses/by-nc-sa/4.0/ 。新增了词条字段并重排，未使用其混合考试的词频、英式音标。
 
-考频依据 https://github.com/freedom060102-cpu/English-vocab/commit/762204bdb8d29f14258c745a03b1cfe89bc44660
-使用 2016 至 2025 年各年英语一、英语二共 20 套，按出现次数合计。原 4,316 张卡原值未变。新增 1,217 张据 https://github.com/LIziak112/structured-kaoyan-english 的 JSON 试卷正文、题干和选项复算，含写作题干，不额外计入独立 instructions、图片、答案、解析。合并常见词形与部分大纲并列写法。多义词、缩写、兼有多种词性的词形和非标准排版可能影响统计。原程序不可得，复算未能全部复现。0 次仅指本次统计未命中。
-发音以 CMUdict 的美国英语读音为基础转换标注，辅以单独修订及词性语境提示。参考 https://github.com/cmusphinx/cmudict 与 https://dictionary.cambridge.org/us/ ，自动筛查另参考 Qwerty Learner 美式音标。49 张分读卡内置 98 段按指定音素合成的 Microsoft Zira 美式读音，a、the 和 increase 使用短语。其他单词和例句在线使用有道美音接口 type=2，失败时限 en-US 系统语音。实际读音会受语音服务的语境判断影响。未做全量人工听辨。
+词目合并参考《红宝书·考研英语词汇》扫描件（版权页为 2025 年 1 月第 19 版），使用印刷页 424–434 索引及 407–419 超纲词。保留前版 5533 个词头的内部编号，另收录 1010 个词头，passer-by 作为 passerby 的异拼。索引页码为识别和校对结果，仅供定位。原有 4 个数词未匹配，单独保留。释义和变形补充使用本地 ECDICT，见 https://github.com/skywind3000/ECDICT ，音标沿用美音口径。
+英一、英二合为一书。2010–2025 以本地结构化真题转录 https://github.com/LIziak112/structured-kaoyan-english 配合 PDF 的文字层或 OCR 核对，扫描缺行用转录补足。2026 从两份高清整理版第 1–14 页直接提取。每年每卷只取一次，统计正文、题干、选项、写作题目，含写作要求，排除独立通用说明、答案、解析、范文和翻译题重复摘录。词形按常见屈折变化、异拼和部分缩写归并，固定多词词头优先。0 仅指未命中。扫描件、转录、同形词和专名可能造成误差。
+按次数、命中卷数、最近五年次数、红宝书分级、字母序依次排序。真题原句按出处标注，部分有参考译文。高频片段指至少 3 套正文出现的连续 2–3 词，按卷去重。双语用法为原资料筛选及补写，不作为真题计数。资料用于学习参考，原文权利归原作者。
+发音以 CMUdict 的美国英语读音为基础转换标注，辅以单独修订及词性语境提示。参考 https://github.com/cmusphinx/cmudict 与 https://dictionary.cambridge.org/us/ ，自动筛查另参考 Qwerty Learner 美式音标。三本单词书共 7,374 个词头。单词读音使用 Microsoft Zira 按音素合成，考研 62 个分读词配有 124 段内置音频，语境短语仅供辨义。其他单词音频按需缓存，短语书和句子使用有道美音，播放失败时尝试系统美音。自动检查无法替代逐词人工听辨。
 新增释义、例句、搭配及词义关联参考 https://github.com/KyleBing/english-vocabulary 并作筛选编辑，词形参考 https://github.com/skywind3000/ECDICT 。部分释义与例句另行撰写。原词书沿用原有资料。以下附相关许可。
 
 

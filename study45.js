@@ -268,6 +268,7 @@ function connect({state, DICT, EXP, WORD_TO_ENTRY:book, UNIT, IS_PHRASE, getToda
   const validDay = v => { try {ordinal(v); return true} catch {return false} };
   const active = () => (learn() && !state.learnBatch) || (review() && !state.reviewBatch);
   const mode = () => review() ? 'review' : 'learn';
+  const paperLabel = j => (2010+Math.floor(j/2))+' 英'+(j%2?'二':'一');
   const lookup = w => book.get(w)?.item[0];
   const getWords = () => getBaseSlice().map(e => DICT[e.item[0]][0]);
   const validWord = w => typeof w==='string' && book.has(w);
@@ -559,7 +560,7 @@ function connect({state, DICT, EXP, WORD_TO_ENTRY:book, UNIT, IS_PHRASE, getToda
       if(q.kind==='context' && ex) {
         const seen=storage().learn.hints.includes(word);
         body+='<button type="button" id="flowSentence" class="recall-example-btn"><span class="recall-example-head">'+
-          (ex[2]?'真题例句':'例句')+speaker+'</span><span class="recall-example-text" lang="en">'+highlightTargetInSentence(ex[0],word)+'</span></button>'+
+          (typeof KY!=='undefined' && ex[2] ? paperLabel(ex[3])+' · '+esc(ex[4]) : ex[2]?'真题例句':'例句')+speaker+'</span><span class="recall-example-text" lang="en">'+highlightTargetInSentence(ex[0],typeof KY!=='undefined' && ex[5] || word)+'</span></button>'+
           '<div id="flowTranslation" '+(seen?'':'hidden')+'>'+esc(ex[1]||'')+'</div>';
         if(!seen && ex[1]) hint='<button type="button" id="flowHint">提示一下</button>';
       }

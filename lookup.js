@@ -1,5 +1,5 @@
-// All books use their existing search dialog. Only a new downward stroke at
-// the top of the page may open it. Scrolling back up is a separate gesture.
+// Upward swipe at the end of scrollable content. Reaching the end by scrolling
+// never opens search until a fresh gesture starts.
 'use strict';
 window.bindPullSearch = function ({page, open, cancelHorizontal}) {
   const home = document.getElementById('coverView');
@@ -19,20 +19,21 @@ window.bindPullSearch = function ({page, open, cancelHorizontal}) {
   function blocked() {
     dismiss();
     if (page()?.kind !== 'pending') return false;
-    note.textContent = '答题后可下拉查词';
+    note.textContent = '答题后可上滑查词';
     timer = setTimeout(dismiss, 1600);
     return true;
   }
-  function atTop(host) {
-    return !host.inert && host.scrollTop <= 1 &&
-      (host === home || (cards.scrollTop <= 1 && detail.scrollTop <= 1)) &&
+  function atEnd(host) {
+    const bottom = el => !el.clientHeight || el.scrollHeight - el.clientHeight - el.scrollTop <= 2;
+    return !host.inert && bottom(host) &&
+      (host === home || (bottom(cards) && bottom(detail))) &&
       !(window.visualViewport?.scale > 1.01);
   }
   function cancel() { stroke = null; }
   function start(e, point, id) {
     cancel();
     const host = e.currentTarget;
-    if (!point || e.defaultPrevented || !atTop(host) ||
+    if (!point || e.defaultPrevented || !atEnd(host) ||
         point.clientX < 18 || point.clientX > innerWidth-18 ||
         e.target.closest('input,textarea,select,[contenteditable],a,[role=slider]')) return;
     const initial = page();
@@ -42,7 +43,7 @@ window.bindPullSearch = function ({page, open, cancelHorizontal}) {
   function move(e, point) {
     if (!stroke) return;
     if (!point) return cancel();
-    const dx = Math.abs(point.clientX-stroke.x), dy = point.clientY-stroke.y;
+    const dx = Math.abs(point.clientX-stroke.x), dy = stroke.y-point.clientY;
     if (!stroke.vertical) {
       if (Math.max(dx, Math.abs(dy)) < 7) return;
       if (dy < dx*1.35 || dy <= 0) return cancel();
@@ -61,10 +62,10 @@ window.bindPullSearch = function ({page, open, cancelHorizontal}) {
     cancel();
     if (!s?.vertical || !point) return;
     if (e.cancelable) e.preventDefault();
-    const dx = Math.abs(point.clientX-s.x), dy = point.clientY-s.y;
+    const dx = Math.abs(point.clientX-s.x), dy = s.y-point.clientY;
     const distance = Math.min(80,Math.max(58,innerHeight*.085));
     const flick = dy >= 48 && dy > .65*(e.timeStamp-s.time);
-    if (dy < dx*1.5 || (dy < distance && !flick) || !atTop(s.host)) return;
+    if (dy < dx*1.5 || (dy < distance && !flick) || !atEnd(s.host)) return;
     const now = page();
     if (now?.kind !== s.initial.kind || now.entry !== s.initial.entry) return;
     // Keep the focus call inside the user gesture so the mobile keyboard can open.

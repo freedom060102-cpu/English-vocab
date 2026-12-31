@@ -1,4 +1,4 @@
-const CACHE_NAME = 'cet4-pwa-v53';
+const CACHE_NAME = 'cet4-pwa-v55';
 const BG_CACHE_NAME = 'cet4-bg-v1';
 const SCOPE = self.registration.scope;
 const BOOKS = new Map([
@@ -47,7 +47,7 @@ async function install() {
   }
   const updating = !!self.registration.active;
   await Promise.all([
-    cache.addAll(['themes.css?v=50', 'lookup.js?v=50', 'scenes.js?v=47', 'themes.js?v=49', 'study45.js?v=53', 'progress-store.js?v=53', 'backup.js?v=53', 'app.js?v=53', 'study45.css?v=45'].map(path => new Request(path, { cache: 'no-cache' }))),
+    cache.addAll(['themes.css?v=50', 'lookup.js?v=55', 'scenes.js?v=47', 'themes.js?v=49', 'study45.js?v=55', 'progress-store.js?v=55', 'backup.js?v=55', 'app.js?v=55', 'study45.css?v=45'].map(path => new Request(path, { cache: 'no-cache' }))),
     cache.add(new Request('index.html', { cache: 'no-cache' })),
     ...Array.from(books, async ([name, url]) => {
       const response = await fetch(url, { cache: updating ? 'no-cache' : 'default' });
@@ -102,10 +102,38 @@ async function offlineBook(cache) {
     { status: 503, headers: { 'Content-Type': 'text/html; charset=utf-8' } });
 }
 
+// Cache whole pronunciation clips on demand. Mobile players often request
+// a byte range, and Cache Storage cannot store a partial 206 response.
+async function voiceResponse(req) {
+  const cache = await caches.open('cet4-us55');
+  let res = await cache.match(req.url);
+  if (!res) {
+    res = await fetch(req.url);
+    if (res.status !== 200) return res;
+    await cache.put(req.url,res.clone()).catch(()=>{});
+  }
+  const range = req.headers.get('Range');
+  if (!range) return res;
+  const match = /^bytes=(\d+)-(\d*)$/.exec(range);
+  if (!match) return res;
+  const buf = await res.arrayBuffer(), size = buf.byteLength;
+  const start = Number(match[1]), end = match[2] ? Math.min(size-1,Number(match[2])) : size-1;
+  if (start > end) return new Response(null,{status:416,headers:{'Content-Range':'bytes */'+size}});
+  return new Response(buf.slice(start,end+1),{status:206,headers:{
+    'Content-Type':'audio/mpeg','Content-Length':String(end-start+1),
+    'Accept-Ranges':'bytes','Content-Range':'bytes '+start+'-'+end+'/'+size
+  }});
+}
+
+
 self.addEventListener('fetch', event => {
   const req = event.request;
   if (req.method !== 'GET' || !req.url.startsWith(SCOPE)) return;
   const path = req.url.slice(SCOPE.length).split('?', 1)[0];
+  if (/^us55\/\d\/\d+-[01]\.mp3$/.test(path)) {
+    event.respondWith(voiceResponse(req));
+    return;
+  }
   if (/^bg\/bg-\d+\.jpg$/i.test(path)) {
     event.respondWith(wallpaper(req));
     return;

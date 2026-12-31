@@ -536,7 +536,8 @@ VocabProgress.start([STORE_KEY, STAR_SHARED_KEY], function init(store, modeBoot,
   
   const kyBook = typeof KY !== 'undefined';
   const mainClip = new Map();
-  if(kyBook) KY.forEach((m,i)=>{if(m.us) mainClip.set(DICT[i][0],i+'-0')});
+  if (kyBook) DICT.forEach(([word],i)=>mainClip.set(word,i+'-0'));
+  else if (typeof US_IDS!=='undefined') DICT.forEach(([word],i)=>mainClip.set(word,US_IDS[i]));
   const freqRank = (id,rank) => kyBook ? KY[id].rank : rank;
   const WORD_TO_ENTRY = new Map();
   DATA.full.forEach((item, i) => {
@@ -910,6 +911,18 @@ VocabProgress.start([STORE_KEY, STAR_SHARED_KEY], function init(store, modeBoot,
   }
 
   // ==================== LEARN 2-STAGE MICRO-GROUP ENGINE (10 words/batch) ====================
+  // A saved partial set is keyed by word. A new frequency ranking applies to the next set.
+  function partialExamSet(b) {
+    if (!kyBook || b.group!==state.group || !Array.isArray(b.words) || !b.words.length || b.words.length>10) return false;
+    const words=new Set(b.words);
+    if (words.size!==b.words.length || !b.words.every(w=>WORD_TO_ENTRY.has(w))) return false;
+    const lists=[b.queue,b.retryQueue,b.passed,b.passedStage1,b.passedStage2].filter(x=>x!=null);
+    if (!lists.every(a=>Array.isArray(a) && a.length<=words.size && a.every(w=>words.has(w)))) return false;
+    const pending=[...(b.queue||[]),...(b.retryQueue||[])];
+    return new Set(pending).size===pending.length && pending.some(w=>!state.known[w]) &&
+      (b.round>1 || b.stage===2 || lists.slice(1).some(a=>a.length) || b.words.some(w=>state.known[w]));
+  }
+
   function isSequentialTopFrontier(words, todoWords, mustBeAllTodo) {
     if (!Array.isArray(words) || words.length === 0 || words.length > 10) return false;
     const topFrontier = new Set(todoWords.slice(0, 30));
@@ -957,7 +970,7 @@ VocabProgress.start([STORE_KEY, STAR_SHARED_KEY], function init(store, modeBoot,
     if (b && Array.isArray(b.words) && b.words.length > 0) {
       const validSet = new Set(todoWords);
       const remainingWords = b.words.filter(w => validSet.has(w));
-      if (isSequentialTopFrontier(remainingWords, todoWords, true)) {
+      if (partialExamSet(b) || isSequentialTopFrontier(remainingWords, todoWords, true)) {
         b.words = remainingWords;
         b.queue = (b.queue || []).filter(w => validSet.has(w));
         b.retryQueue = (b.retryQueue || []).filter(w => validSet.has(w));
@@ -1035,7 +1048,7 @@ VocabProgress.start([STORE_KEY, STAR_SHARED_KEY], function init(store, modeBoot,
     const b = state.speedBatch;
     if (b && Array.isArray(b.words) && b.words.length > 0) {
       const cleanedWords = b.words.filter(w => WORD_TO_ENTRY.has(w));
-      if (isSequentialTopFrontier(cleanedWords, todoWords, false)) {
+      if (partialExamSet(b) || isSequentialTopFrontier(cleanedWords, todoWords, false)) {
         b.words = cleanedWords;
         b.queue = (b.queue || []).filter(w => todoSet.has(w));
         b.retryQueue = (b.retryQueue || []).filter(w => todoSet.has(w));
@@ -1727,6 +1740,46 @@ VocabProgress.start([STORE_KEY, STAR_SHARED_KEY], function init(store, modeBoot,
     return '';
   }
 
+  function paperLabel(j) {
+    return (2010 + Math.floor(j/2)) + ' 英' + (j%2 ? '二' : '一');
+  }
+
+  function examPanel(info) {
+    const p = info.papers, seen = p.filter(Boolean).length;
+    const recent = p.slice(-10).reduce((a,b)=>a+b,0);
+    const level = !info.page ? '原书保留' : info.page<=191 ? '必考词' : info.page<=406 ? '基础词' : '超纲词';
+    const years = Array.from({length:17},(_,i)=>p[2*i]+p[2*i+1]);
+    const peak = Math.max(1,...years);
+    const bars = years.map((n,i)=>'<i title="'+(2010+i)+' 年 · '+n+' 次" style="height:'+Math.max(3,Math.round(34*n/peak))+'px;opacity:'+(n ? i>11 ? '1' : '.52' : '.14')+'"></i>').join('');
+    return '<details class="ky-source ky-trend"><summary><span class="ky-line"><b>'+
+      (info.page?'红宝书 · ':'')+level+'</b><span>近五年 '+recent+' 次</span></span>'+
+      '<span class="ky-bars" aria-hidden="true">'+bars+'</span><span class="ky-line"><span>2010–2026 · 命中 '+seen+'/34 套</span><span class="ky-toggle">逐年考频</span></span></summary>'+
+      '<div class="ky-breakdown">'+years.map((n,i)=>'<div><span>'+(2010+i)+'</span><b>'+n+'</b></div>').join('')+'</div>'+
+      (seen ? '<p>命中词形　'+info.forms.map(([w,n])=>esc(w)+' × '+n).join('、')+'</p>' : '<p>这 34 套未命中。仍可按下方例句学习。</p>')+
+      (info.page?'<p>红宝书 · '+level+'　印刷页 '+info.page+(info.variantPage?'，异拼见超纲词第 '+info.variantPage+' 页':'')+'</p>':'')+
+      '<p>英一、英二合计，统计正文、题干、选项和写作题目。合并常见屈折变化和异拼，排除答案与解析。近五年指 2022–2026 年。扫描识别、同形词可能有误差。</p></details>';
+  }
+
+  function examExamples(rows,word) {
+    let html='';
+    for (const exam of [true,false]) {
+      const group=rows.filter(r=>!!r[2]===exam);
+      if(!group.length) continue;
+      html+='<div class="exp-section"><div class="exp-title"><span class="exp-title-left"><span class="exp-dot"></span>'+
+        (exam ? '真题原句' : '双语用法')+'</span><span class="exp-count">点击听读</span></div><div class="ex-list">';
+      for(const [en,cn,flag,j,topic,form,pair] of group) {
+        html+='<div class="ex-item" data-speak="'+esc(en)+'">'+
+          (exam?'<div class="ky-line ky-origin"><b>'+paperLabel(j)+' · '+esc(topic)+'</b>'+(form.toLowerCase()!==word.toLowerCase()?'<span>'+esc(form)+'</span>':'')+'</div>':'')+
+          '<div class="ex-en" lang="en">'+highlightTargetInSentence(en,form||word)+'<span class="ex-speak-ic">'+(window.VocabUI?.speaker||'')+'</span></div>'+
+          (cn?'<div class="ex-cn">'+esc(cn)+'</div>':'')+
+          (pair?'<div class="ky-pair">高频片段　<b lang="en">'+esc(pair[0])+'</b> · '+pair[1]+' 套</div>':'')+'</div>';
+      }
+      html+='</div></div>';
+    }
+    return html;
+  }
+
+
   function renderExpansions(wid, word, targetMount) {
     const mount = targetMount || document.getElementById('expansionMount');
     const exp = EXP[wid] || {};
@@ -1735,18 +1788,23 @@ VocabProgress.start([STORE_KEY, STAR_SHARED_KEY], function init(store, modeBoot,
 
     if (kyBook) {
       const info=KY[wid];
-      html+='<details class="ky-source"><summary>2016–2025 英一＋英二 · 20 套</summary>考频按试卷中的出现次数统计，合并常见词形。排名按全书考频从高到低排列。</details>';
-      if(info.alt)html+='<div class="ky-note">大纲并列形式　'+esc(info.alt.join(' / '))+'</div>';
-      if(info.us)html+='<div class="ky-us"><div class="exp-title">美式发音 · 点击听读音</div>'+
-        info.us.map(([label,ipa,ctx],k)=>'<div class="ky-read" data-clip="'+wid+'-'+k+'" data-speak="'+esc(ctx)+'"><span>'+esc(label)+'　/'+esc(ipa)+'/<small lang="en">'+esc(ctx)+'</small></span>'+(window.VocabUI?.speaker||'朗读')+'</div>').join('')+'</div>';
+      html+=examPanel(info);
+      if(info.alt)html+='<div class="ky-note">其他写法　'+esc(info.alt.join(' / '))+'</div>';
       if(info.note)html+='<div class="ky-note"><b>一词多义</b>　'+esc(info.note)+'</div>';
     }
+    const readings=kyBook ? KY[wid].us : typeof US_PAIRS!=='undefined' && US_PAIRS[wid];
+    if (readings) {
+      const voiceId=mainClip.get(word).split('-')[0];
+      if(readings)html+='<div class="ky-us"><div class="exp-title">美式发音 · 点击听单词</div>'+
+        readings.map(([label,ipa,ctx],k)=>'<button type="button" class="ky-read" data-clip="'+voiceId+'-'+k+'" data-speak="'+esc(word)+'"><span>'+esc(label)+'　/'+esc(ipa)+'/<small lang="en">'+esc(ctx)+'</small></span>'+(window.VocabUI?.speaker||'朗读')+'</button>').join('')+'</div>';
+    }
     // 0. 高频真题例句（按考频排序，最多 3 句，位于固定搭配上方）
-    if (exp.e && exp.e.length) {
+    if(kyBook) html+=examExamples(exp.e,word);
+    else if (exp.e && exp.e.length) {
       const exList = exp.e.slice(0, 3);
       const hasExam = exList.some(x => x[2] === 1);
       html += '<div class="exp-section">' +
-        '<div class="exp-title"><span class="exp-title-left"><span class="exp-dot"></span>' + (kyBook && wid>=4316 ? '用法例句' : hasExam ? '真题与高频例句' : '高频例句') + '</span><span class="exp-count">' + exList.length + ' 句 · 点击发音</span></div>' +
+        '<div class="exp-title"><span class="exp-title-left"><span class="exp-dot"></span>' + (hasExam ? '真题与高频例句' : '高频例句') + '</span><span class="exp-count">' + exList.length + ' 句 · 点击发音</span></div>' +
         '<div class="ex-list">' +
         exList.map(([en, cn, isExam]) =>
           '<div class="ex-item" data-speak="' + esc(en) + '">' +
@@ -1849,7 +1907,7 @@ VocabProgress.start([STORE_KEY, STAR_SHARED_KEY], function init(store, modeBoot,
     });
   }
 
-  // US English audio player: Youdao US voice (type=2) with offline en-US SpeechSynthesis fallback
+  // Dictionary clips are bound to headwords. Sentences and phrases use online US speech.
   let currentAudio = null;
   let pendingInitialSpeak = null;
   let initialUnlockBound = false;
@@ -1889,27 +1947,30 @@ VocabProgress.start([STORE_KEY, STAR_SHARED_KEY], function init(store, modeBoot,
       try { window.speechSynthesis.cancel(); } catch {}
     }
     const useSpeechFallback = () => {
-      if(kyBook && !window.speechSynthesis){showToast('美音暂不可用，请检查网络');return;}
+      if(!window.speechSynthesis){showToast('美音暂不可用，请检查网络');return;}
       if ('speechSynthesis' in window) {
         try {
           window.speechSynthesis.cancel();
           const u = new SpeechSynthesisUtterance(word);
           u.lang = 'en-US';
           const voices = window.speechSynthesis.getVoices ? window.speechSynthesis.getVoices() : [];
-          const usVoice = voices.find(v => /^en[-_]US$/i.test(v.lang)) || (!kyBook && voices.find(v => /^en/i.test(v.lang)));
-          if(kyBook && !usVoice){showToast('美音暂不可用，请联网或安装英语（美国）语音');return;}
+          const usVoice = voices.find(v => /^en[-_]US$/i.test(v.lang));
+          if(!usVoice){showToast('美音暂不可用，请联网或安装英语（美国）语音');return;}
           if (usVoice) u.voice = usVoice;
           u.rate = 0.94;
           window.VocabUI?.audio(u, opts?.control);
           window.speechSynthesis.speak(u);
-        } catch {}
+        } catch { showToast("美音暂不可用，请检查系统语音"); }
       }
     };
-    const clip=kyBook && (opts?.clip || mainClip.get(word));
-    const local=clip && KY_AUDIO[clip];
-    if (local || navigator.onLine) {
+    const clip=opts?.clip || mainClip.get(word);
+    const local=kyBook && clip && KY_AUDIO[clip];
+    const source=local ? 'data:audio/wav;base64,'+local :
+      clip ? 'us55/'+clip[0]+'/'+clip+'.mp3' :
+      navigator.onLine ? 'https://dict.youdao.com/dictvoice?type=2&audio='+encodeURIComponent(word) : '';
+    if (source) {
       try {
-        const a = new Audio(local ? 'data:audio/wav;base64,'+local : 'https://dict.youdao.com/dictvoice?type=2&audio=' + encodeURIComponent(word));
+        const a = new Audio(source);
         currentAudio = a;
         let fellBack = false;
         a.onerror = () => {
@@ -2459,8 +2520,8 @@ VocabProgress.start([STORE_KEY, STAR_SHARED_KEY], function init(store, modeBoot,
         const exWrap = document.getElementById('recallExampleWrap');
         if (expObj.e && expObj.e.length) {
           const [exEn, , isExam] = expObj.e[0];
-          document.getElementById('recallExampleTag').innerHTML = isExam ? '<span class="exam-badge" style="margin-right:0">真题例句</span>' : kyBook && wid>=4316 ? '用法例句' : '高频例句';
-          document.getElementById('recallExampleText').innerHTML = highlightTargetInSentence(exEn, word);
+          document.getElementById('recallExampleTag').innerHTML = kyBook ? (isExam ? paperLabel(expObj.e[0][3])+' · '+expObj.e[0][4] : '用法例句') : isExam ? '<span class="exam-badge" style="margin-right:0">真题例句</span>' : '高频例句';
+          document.getElementById('recallExampleText').innerHTML = highlightTargetInSentence(exEn, kyBook && expObj.e[0][5] || word);
           document.getElementById('recallExampleBtn').setAttribute('data-speak', exEn);
           exWrap.classList.add('show');
         } else {
@@ -4741,7 +4802,7 @@ VocabProgress.start([STORE_KEY, STAR_SHARED_KEY], function init(store, modeBoot,
       id: 'kaoyan-words',
       title: '考研大纲单词',
       cover: './cover-kaoyan-words.jpg',
-      total: 5533,
+      total: 6543,
       totalLabel: '总词数 ',
       modePrefix: 'kaoyan_recite_v2_',
       legacyKey: 'kaoyan_recite_v1'
@@ -5814,7 +5875,7 @@ VocabProgress.start([STORE_KEY, STAR_SHARED_KEY], function init(store, modeBoot,
     }
     const count = Math.min(n, list.length);
     const skipStar = document.getElementById('bulkSkipStarChk').checked;
-    if (!confirm('确定将「' + MODE_LABEL + ' · ' + BOOK_TITLE + '」' + (kyBook ? '书序前 ' : '考频前 ') + count + ' ' + UNIT + '批量设为「已斩」吗？' + (skipStar ? '\n（已在生词本里的会自动跳过）' : ''))) {
+    if (!confirm('确定将「' + MODE_LABEL + ' · ' + BOOK_TITLE + '」' + '考频前 ' + count + ' ' + UNIT + '批量设为「已斩」吗？' + (skipStar ? '\n（已在生词本里的会自动跳过）' : ''))) {
       return;
     }
     // Only the bulk additions belong to its undo snapshot.
