@@ -1,4 +1,4 @@
-const CACHE_NAME = 'cet4-pwa-v55';
+const CACHE_NAME = 'cet4-pwa-v56';
 const BG_CACHE_NAME = 'cet4-bg-v1';
 const SCOPE = self.registration.scope;
 const BOOKS = new Map([
@@ -47,7 +47,7 @@ async function install() {
   }
   const updating = !!self.registration.active;
   await Promise.all([
-    cache.addAll(['themes.css?v=50', 'lookup.js?v=55', 'scenes.js?v=47', 'themes.js?v=49', 'study45.js?v=55', 'progress-store.js?v=55', 'backup.js?v=55', 'app.js?v=55', 'study45.css?v=45'].map(path => new Request(path, { cache: 'no-cache' }))),
+    cache.addAll(['themes.css?v=50', 'lookup.js?v=55', 'scenes.js?v=47', 'themes.js?v=49', 'study45.js?v=56', 'progress-store.js?v=55', 'backup.js?v=55', 'app.js?v=56', 'study45.css?v=45'].map(path => new Request(path, { cache: 'no-cache' }))),
     cache.add(new Request('index.html', { cache: 'no-cache' })),
     ...Array.from(books, async ([name, url]) => {
       const response = await fetch(url, { cache: updating ? 'no-cache' : 'default' });
@@ -104,13 +104,33 @@ async function offlineBook(cache) {
 
 // Cache whole pronunciation clips on demand. Mobile players often request
 // a byte range, and Cache Storage cannot store a partial 206 response.
+const loadingVoices = new Map();
+async function loadVoice(url) {
+  const res = await fetch(url);
+  if (res.status === 200) {
+    const cache = await caches.open('cet4-us56');
+    await cache.put(url,res.clone()).catch(()=>{});
+  }
+  return res;
+}
 async function voiceResponse(req) {
-  const cache = await caches.open('cet4-us55');
+  const cache = await caches.open('cet4-us56');
   let res = await cache.match(req.url);
   if (!res) {
-    res = await fetch(req.url);
-    if (res.status !== 200) return res;
-    await cache.put(req.url,res.clone()).catch(()=>{});
+    // A tap can arrive while the same clip is still being prefetched.
+    if (!loadingVoices.has(req.url)) {
+      loadingVoices.set(req.url, loadVoice(req.url).finally(()=>loadingVoices.delete(req.url)));
+    }
+    try {
+      res = (await loadingVoices.get(req.url)).clone();
+      if (res.status !== 200) return res;
+    } catch (error) {
+      // Keep earlier offline downloads usable until each new recording arrives.
+      const old = new URL(req.url);
+      old.pathname = old.pathname.replace(/\/us56\//,'/us55/');
+      res = await caches.match(old.href,{cacheName:'cet4-us55'});
+      if (!res) throw error;
+    }
   }
   const range = req.headers.get('Range');
   if (!range) return res;
@@ -130,7 +150,7 @@ self.addEventListener('fetch', event => {
   const req = event.request;
   if (req.method !== 'GET' || !req.url.startsWith(SCOPE)) return;
   const path = req.url.slice(SCOPE.length).split('?', 1)[0];
-  if (/^us55\/\d\/\d+-[01]\.mp3$/.test(path)) {
+  if (/^us56\/\d\/\d+-[01]\.mp3$/.test(path)) {
     event.respondWith(voiceResponse(req));
     return;
   }

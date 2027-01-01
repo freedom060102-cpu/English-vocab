@@ -562,10 +562,7 @@ VocabProgress.start([STORE_KEY, STAR_SHARED_KEY], function init(store, modeBoot,
     getDueReviewWords, getNextUpcomingReviewInfo, getBaseSlice, isTodayGoalReached,
     isReviewActive, isLearnTwoStageActive, render, rebuildDeck, showCover, enterStudy,
     updateDetailStarUI, renderExpansions, formatMeaningHtml, highlightTargetInSentence,
-    speakWord, showToast, esc, stopAudio: () => {
-      pendingInitialSpeak = null; currentAudio?.pause(); currentAudio = null;
-      window.speechSynthesis?.cancel();
-    }
+    speakWord, warmWords, showToast, esc, stopAudio
   }) : null;
 
   function isLearnTwoStageActive() {
@@ -1220,6 +1217,28 @@ VocabProgress.start([STORE_KEY, STAR_SHARED_KEY], function init(store, modeBoot,
     }
     const remainLearn = Math.max(0, total - knownCnt);
     const dueCnt = getTotalDueReviewCount();
+    if (state.autoSpeak && mainClip.size && currentScreen === 'cover') {
+      const batch = APP_MODE === 'learn' ? state.learnBatch : state.speedBatch;
+      const learn = state.study45?.learn;
+      const queue = batch?.queue || learn?.q?.[0];
+      if (!batch && Array.isArray(learn?.q)) {
+        warmWords(learn.q.slice(1,4).map(row => row?.[0]));
+      }
+      if (Array.isArray(queue)) warmWords(queue.slice(0, 3));
+      if (!queue?.length) {
+        const first = [];
+        for (const [id] of DATA.full) {
+          const w = DICT[id][0];
+          if (!state.known[w]) first.push(w);
+          if (first.length === 3) break;
+        }
+        warmWords(first);
+      }
+      if (dueCnt) {
+        const saved = state.study45?.review?.queue;
+        warmWords(saved?.length && Array.isArray(saved) ? saved.slice(0,2).map(c=>c?.word) : getDueReviewWords().slice(0,2));
+      }
+    }
 
     const todayGoal = getTodayGoalTotal();
     const todayDone = getTodayLearnedCount();
@@ -1239,8 +1258,7 @@ VocabProgress.start([STORE_KEY, STAR_SHARED_KEY], function init(store, modeBoot,
     flow?.hide();
     if (typeof flushPendingDetailDecision === 'function') flushPendingDetailDecision(true);
     currentScreen = 'cover';
-    if (currentAudio) { try { currentAudio.pause(); } catch {} }
-    if ('speechSynthesis' in window) { try { window.speechSynthesis.cancel(); } catch {} }
+    stopAudio();
     document.getElementById('studyApp').style.display = 'none';
     document.getElementById('coverView').classList.remove('hidden');
     renderCover();
@@ -1911,6 +1929,57 @@ VocabProgress.start([STORE_KEY, STAR_SHARED_KEY], function init(store, modeBoot,
   let currentAudio = null;
   let pendingInitialSpeak = null;
   let initialUnlockBound = false;
+  let slowAudioTimer = null;
+  const warmClips = new Map();
+
+  function stopAudio() {
+    clearTimeout(slowAudioTimer);
+    pendingInitialSpeak = null;
+    const old = currentAudio;
+    currentAudio = null;
+    try { old?.pause(); } catch {}
+    try { window.speechSynthesis?.cancel(); } catch {}
+  }
+
+  function clipSource(id) {
+    const embedded = typeof US_AUDIO !== 'undefined' && US_AUDIO[id];
+    return embedded ? 'data:audio/mpeg;base64,' + embedded : 'us56/' + id[0] + '/' + id + '.mp3';
+  }
+
+  // Mobile browsers may ignore audio.preload. Fetch the next few small clips
+  // while the current question is visible, keeping play() inside the next tap.
+  function warmWords(words) {
+    if (!mainClip.size || !state.autoSpeak) return;
+    for (const word of words) {
+      const id = mainClip.get(word);
+      if (!id || warmClips.has(id) || (typeof US_AUDIO !== 'undefined' && US_AUDIO[id])) continue;
+      const src = clipSource(id);
+      const slot = {};
+      warmClips.set(id,slot);
+      if (warmClips.size > 10) warmClips.delete(warmClips.keys().next().value);
+      const forget = () => { if (warmClips.get(id) === slot) warmClips.delete(id); };
+      const prepare = url => {
+        if (warmClips.get(id) !== slot) return;
+        try {
+          slot.url = url;
+          const a = slot.audio = new Audio(url);
+          a.preload = 'auto';
+          a.onerror = forget;
+        } catch { forget(); }
+      };
+      if (location.protocol === 'file:') prepare(src);
+      else fetch(src).then(response => {
+        if (!response.ok) throw Error('No clip');
+        return response.blob();
+      }).then(blob => {
+        if (warmClips.get(id) !== slot) return;
+        const reader = new FileReader();
+        reader.onload = () => prepare(reader.result);
+        reader.onerror = forget;
+        reader.readAsDataURL(blob);
+      }).catch(forget);
+    }
+  }
 
   function scheduleInitialSpeakUnlock(word) {
     pendingInitialSpeak = word;
@@ -1938,15 +2007,8 @@ VocabProgress.start([STORE_KEY, STAR_SHARED_KEY], function init(store, modeBoot,
   function speakWord(word, opts) {
     if (!word) return;
     const isAutoInit = !!(opts && opts.isAutoInit);
-    if (!isAutoInit) pendingInitialSpeak = null;
-    if (currentAudio) {
-      try { currentAudio.pause(); } catch {}
-      currentAudio = null;
-    }
-    if ('speechSynthesis' in window) {
-      try { window.speechSynthesis.cancel(); } catch {}
-    }
-    const useSpeechFallback = () => {
+    stopAudio();
+    const useSpeechFallback = preferredVoice => {
       if(!window.speechSynthesis){showToast('美音暂不可用，请检查网络');return;}
       if ('speechSynthesis' in window) {
         try {
@@ -1954,7 +2016,7 @@ VocabProgress.start([STORE_KEY, STAR_SHARED_KEY], function init(store, modeBoot,
           const u = new SpeechSynthesisUtterance(word);
           u.lang = 'en-US';
           const voices = window.speechSynthesis.getVoices ? window.speechSynthesis.getVoices() : [];
-          const usVoice = voices.find(v => /^en[-_]US$/i.test(v.lang));
+          const usVoice = preferredVoice || voices.find(v => /^en[-_]US$/i.test(v.lang));
           if(!usVoice){showToast('美音暂不可用，请联网或安装英语（美国）语音');return;}
           if (usVoice) u.voice = usVoice;
           u.rate = 0.94;
@@ -1964,22 +2026,34 @@ VocabProgress.start([STORE_KEY, STAR_SHARED_KEY], function init(store, modeBoot,
       }
     };
     const clip=opts?.clip || mainClip.get(word);
-    const local=kyBook && clip && KY_AUDIO[clip];
-    const source=local ? 'data:audio/wav;base64,'+local :
-      clip ? 'us55/'+clip[0]+'/'+clip+'.mp3' :
+    const source=clip ? clipSource(clip) :
       navigator.onLine ? 'https://dict.youdao.com/dictvoice?type=2&audio='+encodeURIComponent(word) : '';
     if (source) {
       try {
-        const a = new Audio(source);
+        const slot = warmClips.get(clip);
+        const a = slot?.audio || new Audio(slot?.url || source);
+        if (slot) slot.audio = null;
         currentAudio = a;
         let fellBack = false;
         a.onerror = () => {
           if (currentAudio === a && !fellBack) {
             fellBack = true;
+            if (slot && warmClips.get(clip) === slot) warmClips.delete(clip);
             useSpeechFallback();
           }
         };
         window.VocabUI?.audio(a, opts?.control);
+        if (opts?.automatic && !slot?.url && source.startsWith('us56/')) {
+          const timer = slowAudioTimer = setTimeout(() => {
+            if (currentAudio !== a || fellBack || a.currentTime > 0) return;
+            const voice = window.speechSynthesis?.getVoices?.().find(v => v.localService && /^en[-_]US$/i.test(v.lang));
+            if (!voice) return;
+            fellBack = true;
+            a.pause();
+            useSpeechFallback(voice);
+          }, 450);
+          a.addEventListener('playing', () => clearTimeout(timer), {once:true});
+        }
         const p = a.play();
         if (p && typeof p.catch === 'function') {
           p.catch((err) => {
@@ -2012,7 +2086,10 @@ VocabProgress.start([STORE_KEY, STAR_SHARED_KEY], function init(store, modeBoot,
     const entry = getCurrentCardEntry();
     if (!entry) return;
     const word = DICT[entry.item[0]][0];
-    if (word) speakWord(word, { isAutoInit: !!isInitialEntry });
+    if (word) speakWord(word, { isAutoInit: !!isInitialEntry, automatic:true });
+    const batch = isReviewActive() ? state.reviewBatch : isSpeedBatchActive() ? state.speedBatch :
+      isStarBatchActive() ? state.starBatch : isLearnTwoStageActive() ? state.learnBatch : null;
+    warmWords(batch?.queue?.slice(1,4) || activeDeck.slice(state.idx+1,state.idx+4).map(e=>DICT[e.item[0]][0]));
   }
 
   function renderStageBanner() {
@@ -5529,7 +5606,7 @@ VocabProgress.start([STORE_KEY, STAR_SHARED_KEY], function init(store, modeBoot,
     syncModeProgress();
     e.target.checked = checked;
     state.autoSpeak = e.target.checked;
-    if (!state.autoSpeak) pendingInitialSpeak = null;
+    if (!state.autoSpeak) stopAudio();
     savePreferences();
   });
   document.getElementById('alwaysShowChk').addEventListener('change', e => {
@@ -6302,6 +6379,7 @@ VocabProgress.start([STORE_KEY, STAR_SHARED_KEY], function init(store, modeBoot,
       const prefs = readJsonStorage(preferencesKey);
       if (prefs) {
         state.autoSpeak = !!prefs.autoSpeak;
+        if (!state.autoSpeak) stopAudio();
         state.alwaysShow = !!prefs.alwaysShow;
         document.getElementById('autoSpeakChk').checked = state.autoSpeak;
         document.getElementById('alwaysShowChk').checked = state.alwaysShow;

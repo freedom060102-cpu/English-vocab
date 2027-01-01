@@ -252,7 +252,7 @@ function connect({state, DICT, EXP, WORD_TO_ENTRY:book, UNIT, IS_PHRASE, getToda
   persist, getTodayLearnedCount:learned, getTodayGoalTotal:goal, recordLearnedToday, ensureDailyBucket,
   getDueReviewWords:due, getNextUpcomingReviewInfo:upcoming, getBaseSlice, isTodayGoalReached:atGoal,
   isReviewActive:review, isLearnTwoStageActive:learn, render, rebuildDeck, showCover, enterStudy,
-  updateDetailStarUI, renderExpansions, formatMeaningHtml, highlightTargetInSentence, speakWord, showToast, esc, stopAudio}) {
+  updateDetailStarUI, renderExpansions, formatMeaningHtml, highlightTargetInSentence, speakWord, warmWords, showToast, esc, stopAudio}) {
   const $ = id => document.getElementById(id);
   const pane = document.createElement('section');
   pane.id = 'studyPrompt';
@@ -387,7 +387,7 @@ function connect({state, DICT, EXP, WORD_TO_ENTRY:book, UNIT, IS_PHRASE, getToda
   function play(force=true) {
     const q=feedback?.q||currentQ;
     if(!q || (!feedback && review() && q.kind==='recall')) return;
-    if(force || state.autoSpeak || (!feedback && q.kind==='listen')) speakWord(q.word);
+    if(force || state.autoSpeak || (!feedback && q.kind==='listen')) speakWord(q.word,{automatic:!force});
   }
   function normalize(old) {
     const when=validDay(old.nextReview)?old.nextReview:today();
@@ -633,6 +633,12 @@ function connect({state, DICT, EXP, WORD_TO_ENTRY:book, UNIT, IS_PHRASE, getToda
     if(feedback) detail(feedback);
     else if(q) prompt(q);
     else summary(s);
+    if (q && !s.summary && state.autoSpeak) {
+      // The queue already reflects the answer while the detail view is open.
+      const next = review() ? s.queue.slice(0,4).map(c=>c.word)
+        : [proposed?.word, ...s.q[0].slice(0,4), ...s.q.slice(1).map(row=>row[0])];
+      warmWords([...new Set(next)].filter(w=>w && w!==q.word).slice(0,3));
+    }
   }
 
   function peek() {
